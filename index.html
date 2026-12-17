@@ -191,6 +191,17 @@ footer b{color:#ff2e88}
 #legend button[aria-pressed=true]{background:#2a2a2d;color:#d6d6d0;border:2px outset #555}#legend button[data-night][aria-pressed=true]{background:#1a1f4a;color:#fff}
 @media(prefers-reduced-motion:no-preference){.drop .beam{animation:beam 3.2s linear infinite}@keyframes beam{from{transform:translateX(-60px)}to{transform:translateX(400px)}}}
 @media(max-width:760px){.hero .wrap,.style{grid-template-columns:minmax(0,1fr)}.hero{padding-top:8px}header.top small{display:none}}
+.prog{display:flex;align-items:center;gap:10px;margin-top:8px}.prog[hidden]{display:none}
+.pbar{flex:1;height:18px;background:#000;border:2px inset #444;padding:2px}
+.pbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#9dff00 0 10px,transparent 10px 13px);transition:width .35s}
+#progTxt{font-family:VT323,monospace;font-size:20px;color:#9dff00;min-width:44px;text-align:right}
+@media(max-width:760px){
+ .legend,#views,#addSeen,#filt,#themeIdeas,#budget,#goal{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+ .legend::-webkit-scrollbar,#views::-webkit-scrollbar,#addSeen::-webkit-scrollbar,#filt::-webkit-scrollbar,#themeIdeas::-webkit-scrollbar,#budget::-webkit-scrollbar,#goal::-webkit-scrollbar{display:none}
+ .legend button,#views button,#addSeen button,#filt button,#themeIdeas button,#budget button,#goal button{flex:none;min-height:40px;padding:0 12px;white-space:nowrap}
+ .vbar{gap:8px}.vbar h2{width:100%}
+ .opts .go{position:sticky;bottom:0;z-index:5;background:#121214;margin:0 -18px;padding:10px 18px;border-top:2px dashed #333}
+}
 @media(prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
 </style>
 </head>
@@ -263,7 +274,7 @@ footer b{color:#ff2e88}
   <div class="go"><button class="btn" id="scan" disabled>Scan my room</button><button class="btn ghost" id="demo">See an example</button><span id="status" role="status">Add at least one photo to start.</span></div>
 </div></section>
 
-<div class="wrap"><div class="msg" id="msg" hidden></div></div>
+<div class="wrap"><div class="msg" id="msg" hidden></div><div class="prog" id="prog" hidden><div class="pbar"><i id="progBar"></i></div><span id="progTxt">0%</span></div></div>
 
 <section class="res" id="res" hidden><div class="wrap">
   <div class="style">
@@ -329,7 +340,7 @@ const addFiles=async files=>{
   for(const f of files){if(shots.length>=6)break;
     try{if(f.type.startsWith('image/'))shots.push(await fromImage(f));else $('status').textContent='Only photos work here. Skipped '+f.name+'.'}
     catch(e){$('status').textContent='Could not read '+f.name+'. Try a JPG or PNG photo.'}}
-  drawThumbs()};
+  drawThumbs();if(LOCAL&&shots.length&&!navigator.connection?.saveData)loadSSD().catch(()=>{})};
 const drawThumbs=()=>{
   [...$('thumbs').querySelectorAll('img')].forEach(i=>URL.revokeObjectURL(i.src));
   $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}">${LOCAL?`<span class="tl">${['1 Far wall','2 Right','3 Left','4 Door side','5 Extra','6 Extra'][i]}</span>`:''}<button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
@@ -522,7 +533,7 @@ const analysePhoto=async(model,blob)=>{const url=URL.createObjectURL(blob),im=ne
   const dets=[],tall=c.height>c.width,L=tall?c.height:c.width,part=Math.round(L*.6);
   const add=(ds,ox,oy,tile)=>{const here={};ds.forEach(d=>{if(d.score<(tile?.45:.28))return;here[d.class]=(here[d.class]||0)+1;if(here[d.class]>(dets.filter(x=>x.class===d.class).length))dets.push({...d,bbox:[d.bbox[0]+ox,d.bbox[1]+oy,d.bbox[2],d.bbox[3]]})})};
   add(await model.detect(c,25,.28),0,0,false);
-  for(const o of[0,L-part]){const t=document.createElement('canvas');t.width=tall?c.width:part;t.height=tall?part:c.height;t.getContext('2d').drawImage(c,tall?0:-o,tall?-o:0);add(await model.detect(t,20,.45),tall?0:o,tall?o:0,true)}
+  if(dets.length<6)for(const o of[0,L-part]){const t=document.createElement('canvas');t.width=tall?c.width:part;t.height=tall?part:c.height;t.getContext('2d').drawImage(c,tall?0:-o,tall?-o:0);add(await model.detect(t,20,.45),tall?0:o,tall?o:0,true)}
   const sw=64,sh=Math.max(16,Math.round(64*c.height/c.width)),s=document.createElement('canvas');s.width=sw;s.height=sh;
   const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(c,0,0,sw,sh);const px=sx.getImageData(0,0,sw,sh).data,f=sw/c.width;
   return {px,dets:dets.map(d=>{const[bx,by,bw,bh]=d.bbox.map(v=>v*f);return {cls:d.class,score:d.score,cx:(bx+bw/2)/sw,bottom:(by+bh)/sh,fw:bw/sw,
@@ -665,12 +676,14 @@ $('addSeen').addEventListener('click',e=>{const b=e.target.closest('[data-add]')
 const localScan=async more=>{const m=$('msg'),r0=S.res;m.hidden=false;
   if(more){if(!r0?.pool?.length)return;const add=r0.pool.splice(0,6);r0.picks.push(...add);drawRes();m.textContent=`Added ${add.length} more picks.`;setTimeout(()=>m.hidden=true,2500);return}
   busy=true;$('scan').disabled=true;
-  try{m.textContent='Loading the scanner onto your phone… about 20 MB, first time only.';const model=await loadSSD();const photos=[];
-    for(let i=0;i<shots.length;i++){m.textContent=`Looking at photo ${i+1} of ${shots.length}…`;await new Promise(t=>setTimeout(t,30));photos.push(await analysePhoto(model,shots[i]))}
+  const pr=(v,t)=>{$('prog').hidden=false;$('progBar').style.width=v+'%';$('progTxt').textContent=Math.round(v)+'%';if(t)m.textContent=t};
+  try{pr(4,SSD?'Warming up the scanner…':'Loading the scanner onto your phone… about 20 MB, first time only.');let k=4;const tick=setInterval(()=>pr(k=Math.min(30,k+1.5)),400);const model=await loadSSD();clearInterval(tick);const photos=[];
+    for(let i=0;i<shots.length;i++){pr(32+60*i/shots.length,`Looking at photo ${i+1} of ${shots.length} (${['far wall','right wall','left wall','door side','extra','extra'][i]})…`);await new Promise(t=>setTimeout(t,30));photos.push(await analysePhoto(model,shots[i]))}
+    pr(96,'Building your 3D room…');await new Promise(t=>setTimeout(t,30));
     const r=clean({style:{},seen:[],gaps:[],picks:[]});r.local=true;r.facts=readRoom(photos);S.res=r;S.saved=[];S.filter='all';relocal(r);
-    m.hidden=true;const n=$('r3dMsg');n.hidden=false;n.textContent='Built on your phone. Photo 1 is read as the far wall, then right, left and doorway side. Wrong? Add or remove things above, or tap Move things.';
+    m.hidden=true;$('prog').hidden=true;const n=$('r3dMsg');n.hidden=false;n.textContent='Built on your phone. Photo 1 is read as the far wall, then right, left and doorway side. Wrong? Add or remove things above, or tap Move things.';
     $('res').scrollIntoView({behavior:'smooth',block:'start'})}
-  catch(e){console.error(e);m.textContent='The scanner could not load or read your photos ('+String(e&&e.message||e).slice(0,50)+'). Check your connection and try again, or tap See an example.'}
+  catch(e){console.error(e);$('prog').hidden=true;m.textContent='The scanner could not load or read your photos ('+String(e&&e.message||e).slice(0,50)+'). Check your connection and try again, or tap See an example.'}
   busy=false;drawThumbs()};
 // themes on the phone: colours from a list of looks, picks searched with the words they typed
 const THEME_PAL=[[/spider/i,['#b11313','#1d3fa8','#111111','#e8e8e8']],[/y2k|2000s|noughties/i,['#ff6fd8','#9dff00','#7ac7ff','#c0c0c0']],[/arcade|neon|synth|cyber|gamer|gaming/i,['#ff2e88','#00e5ff','#6b3fa0','#111111']],
@@ -833,9 +846,9 @@ const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanIt
     p.place=cleanItem(it,W,D);p.auto=true;p.ok=true})};
 // ---- the 3D view ----
 const init3=()=>{if(V.r)return;const st=$('stage');
-  V.r=new THREE.WebGLRenderer({antialias:true});V.r.setPixelRatio(Math.min(2,devicePixelRatio));
+  V.r=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});V.r.setPixelRatio(Math.min(devicePixelRatio,Math.min(screen.width,screen.height)<700?1.5:2));
   V.r.outputEncoding=THREE.sRGBEncoding;V.r.toneMapping=THREE.ACESFilmicToneMapping;V.r.toneMappingExposure=1.05;V.r.physicallyCorrectLights=false;
-  V.r.shadowMap.enabled=true;V.r.shadowMap.type=THREE.PCFSoftShadowMap;st.prepend(V.r.domElement);
+  V.r.shadowMap.enabled=true;V.r.shadowMap.type=THREE.PCFSoftShadowMap;V.r.shadowMap.autoUpdate=false;st.prepend(V.r.domElement);
   V.scene=new THREE.Scene();V.scene.background=new THREE.Color('#0b0b0c');
   V.cam=new THREE.PerspectiveCamera(45,1,.02,100);V.cam.rotation.order='YXZ';
   V.ctl=new THREE.OrbitControls(V.cam,V.r.domElement);V.ctl.maxPolarAngle=Math.PI*.49;V.ctl.addEventListener('change',()=>V.dirty=true);
@@ -850,7 +863,9 @@ const init3=()=>{if(V.r)return;const st=$('stage');
   addEventListener('keyup',e=>{if(KEYS[e.code])V.mv[KEYS[e.code]]=0});
   $('pad').querySelectorAll('button').forEach(b=>{const k=b.dataset.m;b.addEventListener('pointerdown',e=>{e.preventDefault();V.mv[k]=1});['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,()=>V.mv[k]=0))});
   let last=performance.now();const vis=new THREE.Vector3(),tmp=new THREE.Vector3();
-  const loop=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const R=V.room;
+  // stop drawing while the 3D view is scrolled away; start again when it comes back
+  V.on=true;new IntersectionObserver(es=>{V.on=es[0].isIntersecting;if(V.on&&V.paused){V.paused=false;V.dirty=true;last=performance.now();requestAnimationFrame(loop)}}).observe(st);
+  const loop=()=>{if(!V.on){V.paused=true;return}const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const R=V.room;
     if(R&&V.mode==='walk'){const f=(V.mv.f|0)-(V.mv.b|0)-V.joy.y,sx=(V.mv.r|0)-(V.mv.l|0)+V.joy.x;
       if(Math.abs(f)>.05||Math.abs(sx)>.05){const sy=Math.sin(V.yaw),cy=Math.cos(V.yaw),sp=1.3*dt,p=V.cam.position;
         // slide along furniture instead of walking through it
@@ -946,7 +961,7 @@ const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{
   const picks=S.res.picks||[];autoPlace(R,picks);computeFit();
   picks.forEach(p=>{if(!p.place)return;const o=makeItem({...p.place,name:p.name,src:p.place},W,D,p);o.visible=shown(p);g.add(o);V.items.push(o)});
   V.blk=R.items.concat(picks.filter(shown).map(p=>p.place)).filter(i=>!WALLTYPES.includes(i.type)&&!['rug','throw','strip'].includes(i.type)&&i.y<.3&&i.h>.25).map(footprint);
-  lights(g,R);
+  lights(g,R);if(V.r)V.r.shadowMap.needsUpdate=true;
   // labels
   const lay=$('labels');lay.innerHTML='';V.labels=V.items.map(o=>{const el=document.createElement('button');const p=o.userData.pick;el.className=p?'lab':'lab own';
     if(p){el.style.setProperty('--c',catColor(p.category));el.innerHTML=`<i></i>${esc(p.name.length>22?p.name.slice(0,21)+'…':p.name)}<em>${p.price?cur()+p.price:''}</em>`;el.onclick=()=>openPick(p)}
@@ -986,7 +1001,7 @@ const initEdit=()=>{if(V.editInit)return;V.editInit=true;const cv=V.r.domElement
   cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>5)drag.moved=true;if(!drag.moved)return;const pt=floorHit(e,0);if(!pt)return;const R=V.room;
     drag.src.x=Math.max(0,Math.min(R.w,pt.x+drag.off[0]));drag.src.z=Math.max(0,Math.min(R.d,pt.z+drag.off[1]));
     if(drag.o.userData.pick){drag.o.userData.pick.auto=false}
-    if(!WALLTYPES.includes(drag.src.type)){drag.o.position.x=drag.src.x;drag.o.position.z=drag.src.z;drag.o.userData.top.x=drag.src.x;drag.o.userData.top.z=drag.src.z}V.dirty=true});
+    if(!WALLTYPES.includes(drag.src.type)){drag.o.position.x=drag.src.x;drag.o.position.z=drag.src.z;drag.o.userData.top.x=drag.src.x;drag.o.userData.top.z=drag.src.z}V.r.shadowMap.needsUpdate=true;V.dirty=true});
   const up=()=>{if(!drag)return;const d=drag;drag=null;V.ctl.enabled=V.mode!=='walk';
     if(!d.moved&&!WALLTYPES.includes(d.src.type))d.src.rot=((d.src.rot||0)+90)%360;build3();saveLast()};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)};

@@ -269,7 +269,7 @@ footer b{color:#ff2e88}
   </div>
   <div class="theme">
     <h2>Dream up a theme</h2>
-    <p class="note">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
+    <p class="note" data-local="Type any look you like. Your room gets recoloured and your picks swap to match.">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
     <div class="chips" id="themeIdeas"></div>
     <div class="go"><input id="themeIn" maxlength="120" placeholder="For example: Spider-Man at night, cottagecore, football match day" aria-label="Your theme"><button class="btn" id="themeGo">Restyle my room</button><button class="btn ghost" id="themeOff" hidden>Back to my room</button></div>
     <p id="themeMsg" class="note" role="status"></p>
@@ -281,17 +281,17 @@ footer b{color:#ff2e88}
     <div class="chips legend" id="legend"></div>
     <div id="stage"><div class="ov" id="spots" hidden></div><div id="labels"></div><span id="tapped" hidden></span><div id="pinfo" hidden></div><div id="pad" hidden aria-label="Joystick: drag to walk"><span id="knob"></span></div><span id="hint3d">Drag to spin · pinch to zoom · tap anything</span></div>
     <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
-    <p class="note">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
+    <p class="note" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
   </div>
   <div class="bar"><h2>Your picks</h2><div class="chips" id="filt"></div></div>
   <ul class="grid" id="picks"></ul>
   <div class="bar"><span class="note" id="tot"></span><div class="go"><button class="btn ghost" id="copy">Copy my list</button><button class="btn ghost" id="more">More picks</button></div></div>
-  <p class="note">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
+  <p class="note" data-local="Picks and prices are estimates; check the store for the current price. Links open a store search for each item.">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
 </div></section>
 
 <footer><div class="wrap">
   <p><b>Affiliate disclosure.</b> Some links on this page are affiliate links. If you buy through them, RoomScan may earn a small commission at no extra cost to you. As an Amazon Associate, RoomScan earns from qualifying purchases.</p>
-  <p><b>Your photos.</b> Photos are sent to Claude only to describe your room. This page does not store or share them.</p>
+  <p data-local="Your photos. The scan runs on your own phone, so your photos never leave it. This page does not store or share them."><b>Your photos.</b> Photos are sent to Claude only to describe your room. This page does not store or share them.</p>
 </div></footer>
 
 <script>
@@ -383,7 +383,7 @@ const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
     <button class="saveb" data-s="${esc(p.name)}" aria-pressed="${on}">${on?'♥ Saved':'♡ Save'}</button><div class="buy">${links(p)}</div></li>`}).join('');
   const sv=r.picks.filter(p=>S.saved.includes(p.name)),tot=(sv.length?sv:r.picks.filter(p=>p.priority==='must')).reduce((a,p)=>a+p.price,0);
   $('tot').textContent=sv.length?`${sv.length} saved · about ${cur()}${tot} total`:`Biggest-impact picks total about ${cur()}${tot}`;
-  $('more').hidden=!SAMPLE||r.example||!shots.length||!!r.theme;
+  $('more').hidden=(r.local?!r.pool?.length:!SAMPLE)||r.example||!shots.length||!!r.theme;
   $('themeOff').hidden=!r.theme;$('kick').textContent=r.theme?'Your dream theme':r.example?'Example room · your style':'Your style';
   show3d();saveLast()};
 $('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;drawRes()}});
@@ -461,6 +461,7 @@ const buildLayout=async force=>{const r=S.res;if(!r||(r.room&&!force)||r.example
   r.picks.forEach(p=>{if(p.auto||!p.ok){p.place=null;p.ok=false}});r.room=guessRoom(r);r.roomGuess=true;drawRes();
   msg.textContent='Claude could not map your room exactly'+(err?' ('+String(err.code||err.message||'').slice(0,30)+')':'')+', so this is a quick layout of what it saw. Tap Rebuild to try again.';$('rebuild').hidden=false};
 const scan=async more=>{if(busy||!shots.length)return;const m=$('msg');
+  if(LOCAL&&!SAMPLE)return localScan(more);
   if(!SAMPLE){m.hidden=false;m.textContent='Connecting to Claude…';await waitClaude()}
   if(!SAMPLE&&!window.claude){m.textContent='Room scanning is coming soon on this site. Tap See an example to explore a scanned room in 3D.';return}
   if(!SAMPLE){m.textContent='Claude is not connected on this page. Open it in the Claude app or on claude.ai while signed in, and tap Allow if it asks. You can still tap See an example.';return}
@@ -479,6 +480,164 @@ const scan=async more=>{if(busy||!shots.length)return;const m=$('msg');
   busy=false;$('more').disabled=false;drawThumbs()};
 $('scan').addEventListener('click',()=>scan(false));
 $('more').addEventListener('click',()=>scan(true));
+
+// ---- on-device scan: used on the public website, where Claude is not available. Runs on the visitor's own phone; photos never leave it ----
+const LOCAL=!window.claude;
+const OD={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',ssd:'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'};
+let SSD=null;
+const loadSSD=()=>SSD||(SSD=(async()=>{if(!window.tf)await addScript(OD.tf);if(!window.cocoSsd)await addScript(OD.ssd);return cocoSsd.load({base:'lite_mobilenet_v2'})})().catch(e=>{SSD=null;throw e}));
+const rgbHex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const unhex=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255]};
+const mix=(a,b,f)=>{const x=unhex(a),y=unhex(b);return rgbHex(...x.map((v,i)=>v+(y[i]-v)*f))};
+const hsl=h=>{let[r,g,b]=unhex(h).map(v=>v/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let hu=0,s=0;
+  if(d){s=d/(1-Math.abs(2*l-1));hu=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hu*=60}return [hu,s,l]};
+const fromHsl=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return 255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))};return rgbHex(f(0),f(8),f(4))};
+const colourName=hx=>{const[h,s,l]=hsl(hx);
+  if(l<.13)return 'black';if(l>.9&&s<.35)return 'white';if(s<.13)return l<.38?'charcoal':l<.72?'grey':'off-white';
+  if(h<15||h>=345)return l<.32?'burgundy':l>.68?'pink':'red';if(h<40)return l<.38?'brown':l>.72?'peach':s<.4?'tan':'orange';
+  if(h<58)return l<.4?'brown':s<.45||l>.75?'beige':'mustard';if(h<72)return 'yellow';if(h<160)return l<.3?'forest green':s<.3?'sage':'green';
+  if(h<195)return 'teal';if(h<250)return l<.3?'navy':s<.3?'slate blue':'blue';if(h<290)return l>.7?'lilac':'purple';return l>.62?'pink':'magenta'};
+// the most common colour in part of a small image
+const modeColour=(px,w,x0,y0,x1,y1)=>{const bins=new Map();x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);
+  for(let y=y0;y<Math.max(y0+1,y1);y++)for(let x=x0;x<Math.max(x0+1,x1);x++){const i=(y*w+x)*4;if(px[i+3]===undefined)continue;
+    const k=(px[i]>>5)<<6|(px[i+1]>>5)<<3|px[i+2]>>5;let b=bins.get(k);if(!b)bins.set(k,b=[0,0,0,0]);b[0]+=px[i];b[1]+=px[i+1];b[2]+=px[i+2];b[3]++}
+  let best=null;bins.forEach(b=>{if(!best||b[3]>best[3])best=b});return best?rgbHex(best[0]/best[3],best[1]/best[3],best[2]/best[3]):null};
+const analysePhoto=async(model,blob)=>{const url=URL.createObjectURL(blob),im=new Image();im.src=url;try{await im.decode()}finally{URL.revokeObjectURL(url)}
+  const k=Math.min(1,640/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  // whole photo, then two overlapping halves so smaller things are found too
+  const dets=[],tall=c.height>c.width,L=tall?c.height:c.width,part=Math.round(L*.6);
+  const add=(ds,ox,oy,tile)=>{const here={};ds.forEach(d=>{if(d.score<(tile?.45:.3))return;here[d.class]=(here[d.class]||0)+1;if(here[d.class]>(dets.filter(x=>x.class===d.class).length))dets.push({...d,bbox:[d.bbox[0]+ox,d.bbox[1]+oy,d.bbox[2],d.bbox[3]]})})};
+  add(await model.detect(c,25,.3),0,0,false);
+  for(const o of[0,L-part]){const t=document.createElement('canvas');t.width=tall?c.width:part;t.height=tall?part:c.height;t.getContext('2d').drawImage(c,tall?0:-o,tall?-o:0);add(await model.detect(t,20,.45),tall?0:o,tall?o:0,true)}
+  const sw=64,sh=Math.max(16,Math.round(64*c.height/c.width)),s=document.createElement('canvas');s.width=sw;s.height=sh;
+  const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(c,0,0,sw,sh);const px=sx.getImageData(0,0,sw,sh).data,f=sw/c.width;
+  return {px,dets:dets.map(d=>{const[bx,by,bw,bh]=d.bbox.map(v=>v*f);return {cls:d.class,score:d.score,
+      color:modeColour(px,sw,bx+bw*.25,by+bh*.25,bx+bw*.75,by+bh*.75)}}),
+    wall:modeColour(px,sw,0,0,sw,sh*.28),floor:modeColour(px,sw,0,sh*.86,sw,sh)}};
+// a palette: common colours across every photo, kept apart from each other, with the boldest one in it
+const paletteOf=photos=>{const bins=new Map();photos.forEach(p=>{for(let i=0;i<p.px.length;i+=4){const k=(p.px[i]>>5)<<6|(p.px[i+1]>>5)<<3|p.px[i+2]>>5;let b=bins.get(k);if(!b)bins.set(k,b=[0,0,0,0]);b[0]+=p.px[i];b[1]+=p.px[i+1];b[2]+=p.px[i+2];b[3]++}});
+  const all=[...bins.values()].map(b=>({hex:rgbHex(b[0]/b[3],b[1]/b[3],b[2]/b[3]),n:b[3]})).map(c=>({...c,s:hsl(c.hex)[1]*(1-Math.abs(2*hsl(c.hex)[2]-1))})).sort((a,b)=>b.n*(.5+b.s)-a.n*(.5+a.s));
+  const far=(a,b)=>{const x=unhex(a),y=unhex(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])>70};const out=[];
+  for(const c of all){if(out.length>=5)break;if(out.every(o=>far(o.hex,c.hex)))out.push(c)}
+  const bold=all.filter(c=>c.s>.25&&c.n>8).sort((a,b)=>b.s*Math.sqrt(b.n)-a.s*Math.sqrt(a.n))[0];if(bold&&out.every(o=>far(o.hex,bold.hex))){out.length=Math.min(out.length,4);out.push(bold)}
+  const seenNames=new Set();return out.map(c=>{let n=colourName(c.hex);n=seenNames.has(n)?(hsl(c.hex)[2]>.5?'light ':'deep ')+n:n;seenNames.add(n);return {name:n.replace(/^./,x=>x.toUpperCase()),hex:c.hex}})};
+const COCO={bed:'Bed',couch:'Sofa',chair:'Chair','dining table':'Table',tv:'TV or monitor',laptop:'Laptop',keyboard:'Keyboard',mouse:'Mouse','potted plant':'Plant',book:'Book',clock:'Clock',vase:'Vase',
+  'teddy bear':'Plushie',suitcase:'Suitcase',backpack:'Backpack',handbag:'Bag',refrigerator:'Mini fridge',microwave:'Microwave','cell phone':'Phone',remote:'Remote',cup:'Cup',bottle:'Bottle',
+  'sports ball':'Ball',skateboard:'Skateboard','tennis racket':'Racket','baseball bat':'Bat','baseball glove':'Glove',bicycle:'Bike',umbrella:'Umbrella',cat:'Cat',dog:'Dog',bowl:'Bowl','wine glass':'Glass',scissors:'Scissors','hair drier':'Hair dryer',sink:'Sink',toilet:'Toilet'};
+// shopping ideas: [name, category, price in USD, priority, search words, goals it helps, when it fits, why]
+const KIT=[
+ ['Warm LED floor lamp','Lighting',40,'must','corner floor lamp warm dimmable',['Better lighting','Cozier'],h=>1+(h.dark?3:0),h=>h.dark?'Your photos look dark; a tall warm lamp lifts the whole room':'Swaps harsh overhead light for a warm evening glow'],
+ ['Smart LED strip lights','Lighting',22,'nice','smart LED strip lights app',['Gaming setup','Cozier','Better lighting'],h=>1+(h.tv?1:0),h=>h.tv?'Glow behind your screen cuts eye strain and looks great':'Easy peel-and-stick mood light in any colour'],
+ ['Sunset projection lamp','Lighting',20,'nice','sunset projection lamp',['Cozier','Wall decor'],h=>1,()=>'Throws a warm sunset glow on a bare wall for under twenty'],
+ ['LED desk lamp with USB port','Lighting',28,'must','LED desk lamp USB charging',['Study focus','Better lighting'],h=>h.desk?3:0,()=>'Bright, focused light for your desk and a spot to charge your phone'],
+ ['Monitor light bar','Desk',38,'nice','monitor light bar',['Gaming setup','Study focus','Better lighting'],h=>h.desk&&h.tv?3:0,()=>'Lights your keyboard without glare on the screen'],
+ ['Under-desk cable tray','Organisation',22,'must','under desk cable management tray',['Gaming setup','Study focus','More storage'],h=>h.desk||h.tv?2:0,()=>'Hides the tangle of cables under your desk, no drilling'],
+ ['Extended desk mat in {acc}','Desk',18,'nice','{acc} extended desk mat',['Gaming setup','Study focus'],h=>h.desk?2:0,h=>`Ties your desk together in the ${h.acc} from your room`],
+ ['Ergonomic gaming chair','Gaming',200,'splurge','ergonomic gaming chair',['Gaming setup','Study focus'],h=>h.desk||h.gaming?2:0,()=>'Proper back support for long sessions at the desk'],
+ ['RGB headphone stand','Gaming',25,'nice','RGB headphone stand USB hub',['Gaming setup'],h=>h.gaming||h.desk?2:0,()=>'Gets your headset off the desk and adds a little glow'],
+ ['Controller charging dock','Gaming',22,'nice','controller charging station',['Gaming setup'],h=>h.tv?2:0,()=>'Keeps controllers charged and tidy by the screen'],
+ ['Chunky knit throw in {acc}','Comfort',30,'nice','chunky knit throw blanket {acc}',['Cozier'],h=>h.bed||h.sofa?2:1,h=>`Adds soft texture in ${h.acc}, a colour already in your room`],
+ ['Throw pillow covers in {acc}','Bedding',20,'nice','{acc} throw pillow covers set',['Cozier','Wall decor'],h=>h.bed||h.sofa?2:0,h=>`Cheap way to pull your ${h.acc} accents across the ${h.sofa?'sofa':'bed'}`],
+ ['Cooling bamboo sheet set','Bedding',45,'must','bamboo cooling sheet set',['Sleep better','Cozier'],h=>h.bed?2:0,()=>'Soft, cool sheets make a big difference to sleep'],
+ ['Blackout curtains','Comfort',35,'must','blackout curtains thermal',['Sleep better'],h=>1,()=>'Blocks early light and street glow so you sleep in'],
+ ['Memory foam mattress topper','Bedding',70,'nice','memory foam mattress topper',['Sleep better','Cozier'],h=>h.bed?2:0,()=>'Turns a hard dorm or rental mattress into a comfy one'],
+ ['Sunrise alarm clock','Tech',35,'nice','sunrise alarm clock',['Sleep better','Study focus'],h=>h.clock?0:1,()=>'Wakes you with light instead of a blaring phone'],
+ ['White noise machine','Tech',30,'nice','white noise machine',['Sleep better','Study focus'],h=>1,()=>'Covers hallway and street noise at night'],
+ ['Shag area rug in {base}','Decor',45,'must','{base} shag area rug',['Cozier'],h=>1,h=>`Softens the floor and anchors the room in ${h.base}`],
+ ['Under-bed storage bags','Storage',25,'must','under bed storage bags',['More storage'],h=>h.bed?2:0,()=>'Uses the dead space under your bed for clothes and spare bedding'],
+ ['Over-door organiser','Organisation',18,'nice','over the door organizer',['More storage'],h=>1,()=>'Extra storage with zero floor space or drilling'],
+ ['5-tier bookshelf','Storage',60,'nice','5 tier bookshelf',['More storage','Study focus'],h=>h.books>=3?3:0,()=>'Gives the books we spotted a proper home off the floor and desk'],
+ ['Rolling storage cart','Storage',30,'nice','3 tier rolling cart',['More storage','Study focus'],h=>1,()=>'Slim, movable storage that fits beside a desk or bed'],
+ ['Fabric storage cubes','Storage',25,'nice','fabric storage cubes {base}',['More storage'],h=>h.clutter?3:1,h=>h.clutter?'Quick home for the bits and bags we spotted lying out':'Hides clutter fast and stacks into shelves'],
+ ['Easy-care faux plants','Plants',30,'must','artificial plants set',['Cozier','Wall decor'],h=>h.plants?0:3,()=>'No plants spotted yet; a few greens make the room feel alive'],
+ ['Tiered plant stand','Plants',30,'nice','tiered plant stand indoor',['Cozier'],h=>h.plants>=2?3:0,()=>'Groups your plants and gives them more light'],
+ ['Gallery frame set','Decor',35,'nice','gallery wall frame set',['Wall decor'],h=>1,()=>'Fills a bare wall with your own photos and prints'],
+ ['LED neon sign','Decor',40,'nice','LED neon sign bedroom',['Wall decor','Gaming setup'],h=>1+(h.gaming?1:0),()=>'A glowing statement piece for the wall'],
+ ['Display shelf for your plushies','Decor',25,'must','floating display shelf adhesive',['Wall decor','More storage'],h=>h.plush?4:0,()=>'Shows off the plushies we spotted at eye level'],
+ ['Large leaning mirror','Decor',80,'splurge','full length leaning mirror',['Wall decor'],h=>1,()=>'Bounces light around and makes the room feel bigger'],
+ ['Bean bag chair in {acc}','Comfort',70,'nice','bean bag chair {acc}',['Cozier','Gaming setup'],h=>h.sofa?0:2,h=>h.bed?'Somewhere comfy to sit that is not your bed':'Comfy extra seat for friends or gaming'],
+ ['Sofa arm tray','Comfort',18,'nice','sofa arm tray table clip on',['Cozier'],h=>h.sofa?3:0,()=>'A spot for drinks and a controller right on the sofa arm'],
+ ['Wireless charging stand','Tech',20,'nice','wireless charging stand',['Study focus'],h=>h.phone||h.desk?2:0,()=>'Keeps your phone charged and upright on the desk'],
+ ['Desk organiser set','Organisation',20,'nice','desk organizer set',['Study focus','More storage'],h=>h.desk?2:0,()=>'Clears the desk so it is easier to focus'],
+ ['Drinks tray or caddy','Organisation',18,'nice','bamboo serving tray',['More storage','Cozier'],h=>h.drinks>=2?4:0,()=>'Corrals the cups and bottles we spotted into one tidy spot'],
+ ['Heavy-duty adhesive hooks','Organisation',12,'nice','heavy duty adhesive wall hooks',['More storage'],h=>h.bags?3:1,h=>h.bags?'Gets the bags we spotted up off the floor, no drilling':'Instant hanging space for bags, coats and headphones'],
+ ['Cozy pet bed in {base}','Other',30,'must','pet bed {base}',['Cozier'],h=>h.pet?5:0,()=>'Your pet gets its own cozy spot (and stops stealing the bed)'],
+ ['Sports gear wall rack','Storage',30,'nice','sports equipment storage rack',['More storage'],h=>h.sports?4:0,()=>'Stores the sports gear we spotted without it rolling around'],
+ ['Portable Bluetooth speaker','Tech',40,'nice','portable bluetooth speaker',['Gaming setup','Cozier'],h=>1,()=>'Big sound for a small room'],
+ ['Compact mini fridge','Tech',140,'splurge','compact mini fridge',['Gaming setup','Study focus'],h=>h.fridge?0:1,()=>'Cold drinks without leaving your room']];
+const fandom=t=>{const m=String(t||'').match(/(?:love|loves|into|fan of|obsessed with|big on|like)\s+([a-z0-9'&é .-]{3,30}?)(?=[,.!;\n]| and | but |$)/i);return m?m[1].trim():''};
+const localPicks=(h,need=12)=>{const uk=S.region==='uk',fill=s=>s.replace(/\{acc\}/g,h.acc).replace(/\{base\}/g,h.base),cap=s=>s.replace(/^./,x=>x.toUpperCase());
+  const B={low:[0,25],mid:[25,76],high:[60,1e9],mix:[0,1e9]}[S.budget]||[0,1e9],surprise=S.goals.includes('Surprise me');
+  let all=KIT.map(([name,cat,price,pri,q,goals,fit,why],i)=>{const f=fit(h);if(!f)return null;let sc=f+({must:2,nice:1,splurge:0}[pri])+goals.filter(g=>S.goals.includes(g)).length*3+(surprise?Math.random()*3:0);
+    return {sc,ok:price>=B[0]&&price<B[1],p:{name:cap(fill(name)),why:why(h),category:cat,price:Math.round(uk?price*.9:price),priority:pri,query:fill(q)}}}).filter(Boolean);
+  const fan=fandom($('extra').value);
+  if(fan)[['{f} poster set','Decor',22,'must','{f} poster set'],['{f} LED night light','Lighting',25,'must','{f} LED night light'],['{f} throw blanket','Comfort',30,'nice','{f} throw blanket']].forEach(([n,c,pr,pri,q])=>all.push({sc:20,ok:true,p:{name:cap(n.replace('{f}',fan)).slice(0,40),why:`Because you love ${fan}`.slice(0,120),category:c,price:Math.round(uk?pr*.9:pr),priority:pri,query:q.replace('{f}',fan)}}));
+  all.sort((a,b)=>(b.ok-a.ok)||(b.sc-a.sc));return all.map(x=>x.p)};
+// what the photos show -> facts the picks and layout use
+const readRoom=photos=>{const cnt={},col={};photos.forEach(p=>{const here={};p.dets.forEach(d=>{if(!COCO[d.cls])return;here[d.cls]=(here[d.cls]||0)+1;if(!col[d.cls]&&d.color)col[d.cls]=d.color});
+    Object.entries(here).forEach(([k,n])=>cnt[k]=Math.max(cnt[k]||0,n))});
+  const c=k=>cnt[k]||0,pal=paletteOf(photos),ls=pal.map(x=>hsl(x.hex)[2]),L=ls.reduce((a,b)=>a+b,0)/Math.max(1,ls.length),sats=pal.map(x=>hsl(x.hex)[1]),sat=sats.reduce((a,b)=>a+b,0)/Math.max(1,sats.length);
+  const avg=hs=>{hs=hs.filter(Boolean);if(!hs.length)return null;const s=[0,0,0];hs.forEach(x=>unhex(x).forEach((v,i)=>s[i]+=v));return rgbHex(...s.map(v=>v/hs.length))};
+  const bold=pal.slice().sort((a,b)=>hsl(b.hex)[1]-hsl(a.hex)[1])[0],h={cnt,col,pal,L,sat,
+    bed:c('bed'),sofa:c('couch'),chair:c('chair'),table:c('dining table'),tv:c('tv'),laptop:c('laptop'),books:c('book'),plants:c('potted plant'),plush:c('teddy bear'),
+    phone:c('cell phone'),clock:c('clock'),fridge:c('refrigerator'),pet:c('cat')+c('dog'),drinks:c('cup')+c('bottle')+c('wine glass'),bags:c('backpack')+c('handbag')+c('suitcase'),
+    sports:c('sports ball')+c('skateboard')+c('tennis racket')+c('baseball bat')+c('baseball glove'),dark:L<.36,wall:avg(photos.map(p=>p.wall)),floor:avg(photos.map(p=>p.floor)),
+    acc:colourName(bold?bold.hex:'#6b3fa0'),base:colourName((pal.find(x=>{const l=hsl(x.hex)[2];return l>.22&&l<.85})||pal[0]||{hex:'#9a7b5f'}).hex)};
+  h.desk=c('laptop')+c('keyboard')+c('mouse')>0||(h.table&&h.tv);h.gaming=h.tv&&(c('keyboard')+c('mouse')+c('remote')>0);h.clutter=h.bags+h.drinks>=3;
+  if(h.acc===h.base)h.acc=colourName((pal[1]||pal[0]||{hex:'#6b3fa0'}).hex);return h};
+const describe=h=>{const tone=h.dark?'Moody':h.L>.62?'Bright':'Cozy',temp=h.sat<.16?'neutral':(()=>{const w=h.pal.reduce((a,x)=>{const[hu]=hsl(x.hex);return a+(hu<70||hu>320?1:hu>160&&hu<290?-1:0)},0);return w>0?'warm':w<0?'cool':'mixed'})();
+  const focus=h.gaming?'gamer den':h.desk?'study nook':h.plants>=2?'plant corner':h.tv&&h.sofa?'hangout':h.bed?'bedroom':'space';
+  const names=h.pal.slice(0,3).map(p=>p.name.toLowerCase());
+  const seen=Object.entries(h.cnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>COCO[k]+(n>1?' ×'+n:'')).slice(0,15);
+  const spot=Object.entries(h.cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>{const w=COCO[k].toLowerCase();return n>1?w.replace(/y$/,'ie').replace(/s$/,'')+'s':(/^[aeiou]/.test(w)?'an ':'a ')+w});
+  const gaps=[];if(h.dark)gaps.push('Looks dark in the photos: more warm light');if(!h.plants)gaps.push('No plants yet');if(h.desk)gaps.push('Desk could be tidier and better lit');
+  if(h.books>=3)gaps.push('Books need a proper home');if(h.drinks>=2)gaps.push('Cups and bottles left out');if(h.bags)gaps.push('Bags on the floor');if(!h.sofa&&h.bed)gaps.push('Nowhere comfy to sit but the bed');
+  if(h.sat<.16)gaps.push('Mostly plain colours: add a pop of colour');if(h.pet)gaps.push('Your pet needs its own spot');gaps.push('Bare walls could use some decor');
+  return {style:{name:`${tone} ${temp} ${focus}`.replace(/^./,x=>x.toUpperCase()),
+    summary:`Your room is mostly ${names.slice(0,-1).join(', ')||names[0]}${names.length>1?' and '+names[names.length-1]:''}${spot.length?', and we spotted '+(spot.length>1?spot.slice(0,-1).join(', ')+' and '+spot[spot.length-1]:spot[0]):''}. These picks build on what you already have.`,palette:h.pal},
+    seen:seen.length?seen:['Nothing we could name for sure'],gaps:gaps.slice(0,6)}};
+// rough 3D room from what was spotted, coloured from the photos
+const localRoom=(h,res)=>{const names=[];if(h.bed)names.push('Bed');if(h.desk)names.push('Desk','Monitor');if(h.chair||h.desk)names.push('Chair');if(h.sofa)names.push('Sofa');
+  if(h.tv&&!h.desk)names.push('TV');if(h.table&&!h.desk)names.push('Table');if(h.books>=3)names.push('Bookcase');for(let i=0;i<Math.min(3,h.plants);i++)names.push('Plant');
+  if(h.cnt.suitcase)names.push('Suitcase');if(h.fridge)names.push('Fridge');if(h.cnt.backpack||h.cnt.handbag)names.push('Laundry basket');
+  const R=guessRoom({seen:names,style:res.style});if(!R)return null;
+  const COL={bed:'bed',sofa:'couch',chair:'chair',desk:'dining table',table:'dining table',plant:'potted plant',suitcase:'suitcase',fridge:'refrigerator'};
+  R.items.forEach(it=>{const c=h.col[COL[it.type]];if(c)it.color=c;else if(it.type==='monitor'||it.type==='tv')it.color='#111111'});
+  if(h.wall)R.wall=hsl(h.wall)[2]<.25?mix(h.wall,'#ffffff',.35):h.wall;if(h.floor)R.floor=h.floor;R.local=true;return R};
+const localScan=async more=>{const m=$('msg'),r0=S.res;m.hidden=false;
+  if(more){if(!r0?.pool?.length)return;const add=r0.pool.splice(0,6);r0.picks.push(...add);drawRes();m.textContent=`Added ${add.length} more picks.`;setTimeout(()=>m.hidden=true,2500);return}
+  busy=true;$('scan').disabled=true;
+  try{m.textContent='Loading the scanner onto your phone… about 20 MB, first time only.';const model=await loadSSD();const photos=[];
+    for(let i=0;i<shots.length;i++){m.textContent=`Looking at photo ${i+1} of ${shots.length}…`;await new Promise(t=>setTimeout(t,30));photos.push(await analysePhoto(model,shots[i]))}
+    const h=readRoom(photos),d=describe(h),all=localPicks(h),r=clean({...d,picks:all.slice(0,12)});
+    r.local=true;r.pool=all.slice(12).map(p=>clean({picks:[p]}).picks[0]);S.res=r;S.saved=[];S.filter='all';r.room=localRoom(h,r);
+    m.hidden=true;drawRes();const n=$('r3dMsg');n.hidden=false;n.textContent=`Built on your phone from ${Object.keys(h.cnt).length?'the furniture it spotted':'your photos'}. Positions are rough; tap Move things to put things where they really are.`;
+    $('res').scrollIntoView({behavior:'smooth',block:'start'})}
+  catch(e){console.error(e);m.textContent='The scanner could not load or read your photos ('+String(e&&e.message||e).slice(0,50)+'). Check your connection and try again, or tap See an example.'}
+  busy=false;drawThumbs()};
+// themes on the phone: colours from a list of looks, picks searched with the words they typed
+const THEME_PAL=[[/spider/i,['#b11313','#1d3fa8','#111111','#e8e8e8']],[/y2k|2000s|noughties/i,['#ff6fd8','#9dff00','#7ac7ff','#c0c0c0']],[/arcade|neon|synth|cyber|gamer|gaming/i,['#ff2e88','#00e5ff','#6b3fa0','#111111']],
+  [/cott?age|farmhouse/i,['#9caf88','#f3ead8','#d8a7a0','#8b6b4a']],[/man(chester)? ?u(nited|td)?\b|red devils/i,['#c8102e','#111111','#fbe122','#ffffff']],[/football|soccer|match ?day/i,['#1f7a3a','#ffffff','#c8102e','#111111']],
+  [/japan|minimal|zen|scandi|nordic/i,['#f4f1ea','#c8a97e','#2b2b2b','#8a9a7b']],[/beach|coast|ocean|sea\b|surf|tropical/i,['#f2e3c6','#6ec6e6','#ffffff','#2f7fa8']],[/pok[eé]mon|pikachu/i,['#ffcb05','#e3350d','#2a75bb','#ffffff']],
+  [/batman|gotham/i,['#111111','#2b2b2b','#f2c94c','#555555']],[/harry potter|hogwarts|gryffindor|wizard/i,['#740001','#d3a625','#2a2a2a','#eeba30']],[/minecraft/i,['#5d9b3a','#8b5a2b','#7f7f7f','#3c6e2b']],
+  [/halloween|spooky/i,['#ff7518','#111111','#6b3fa0','#3ddc84']],[/christmas|xmas|festive|winter/i,['#b3001b','#1f5c3a','#f2c94c','#ffffff']],[/space|galaxy|star|astro|cosmic/i,['#0b0f2e','#4b2a8a','#00b3ff','#e0e0ff']],
+  [/jungle|forest|botanic|nature|woodland/i,['#2f5d3a','#7fa46a','#c9b48a','#4a3424']],[/boho|bohemian/i,['#c97b4a','#e9d8b4','#7a8b5c','#b5543a']],[/industrial|loft|urban/i,['#3a3a3a','#8a8a8a','#9c6b3f','#111111']],
+  [/pink|barbie|kawaii|cute|princess/i,['#ffb6d0','#ff6fae','#ffffff','#f7d6e6']],[/goth|dark|night|moody|vampire/i,['#14141c','#3b2a5c','#6b3fa0','#c0c0c0']],[/vintage|70s|retro/i,['#d9822b','#8b5e34','#e8c872','#5c7a52']]];
+const THEME_KIT=[['LED lamp','Lighting',30,'must','lamp','Sets the mood the moment you switch it on'],['bedding set','Bedding',45,'must','bedding set','The bed is the biggest block of colour, so this does the most'],
+  ['poster set','Decor',22,'must','poster set','Covers a bare wall in the look for under twenty five'],['area rug','Decor',50,'nice','rug','Brings the theme down to the floor'],['throw blanket','Comfort',28,'nice','throw blanket','Easy, soft way to add the colours'],
+  ['neon sign','Decor',40,'nice','neon sign','A glowing centrepiece for the wall'],['throw pillow covers','Bedding',20,'nice','pillow covers','Cheap swap that repeats the colours'],['desk mat','Desk',18,'nice','desk mat','Carries the theme onto your desk'],
+  ['curtains','Comfort',35,'nice','curtains','Frames the window in the new colours'],['wall decals','Decor',15,'nice','wall decals','Renter-friendly wall art that peels off clean'],['figure or statue','Decor',60,'splurge','figure collectible','A standout piece for a shelf']];
+const localTheme=t=>{const r=S.res,R=r.room,uk=S.region==='uk',m=$('themeMsg');let cols=(THEME_PAL.find(([re])=>re.test(t))||[])[1];
+  if(!cols){let n=0;for(const ch of t)n=(n*31+ch.charCodeAt(0))>>>0;const hu=n%360;cols=[fromHsl(hu,.6,.45),fromHsl((hu+30)%360,.45,.75),fromHsl((hu+180)%360,.5,.4),'#f4f1ea']}
+  const T=t.replace(/^./,x=>x.toUpperCase()),q=t.replace(/\b(at night|themed?|style|vibes?|room|look)\b/gi,'').replace(/\s+/g,' ').trim()||t;
+  const pal=cols.map(c=>({name:colourName(c).replace(/^./,x=>x.toUpperCase()),hex:c}));
+  const picks=THEME_KIT.map(([n,c,pr,pri,qq,why])=>({name:`${q.replace(/^./,x=>x.toUpperCase())} ${n}`.slice(0,40),why,category:c,price:Math.round(uk?pr*.9:pr),priority:pri,query:`${q} ${qq}`}));
+  const c=clean({style:{name:T.slice(0,60),summary:`Your room restyled as ${t}: ${pal.slice(0,3).map(p=>p.name.toLowerCase()).join(', ')} tones, with picks to match. Every pick is placed in the 3D room below.`,palette:pal},seen:r.seen,gaps:r.gaps,picks});
+  if(!r.orig)r.orig={style:r.style,picks:r.picks};r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
+  const dark=hsl(cols[0])[2]<.3,rec=[];if(R)R.items.forEach((it,i)=>{const k={bed:0,sofa:1,chair:2,beanbag:1,rug:2,curtain:0,throw:1}[it.type];if(k!==undefined)rec.push({i,color:cols[k%cols.length]})});
+  r.theme={name:t,wall:dark?mix(cols[0],'#222222',.3):mix(cols[1]||cols[0],'#ffffff',.55),floor:null,recolor:rec,add:[]};
+  m.textContent=`Here's your room as "${t}". Every pick is placed and labelled in the 3D room below.`;drawRes()};
 
 // ---- example ----
 const EXAMPLE={example:true,style:{name:'Cozy gamer hangout',summary:'You have a gaming corner with RGB glow, a soft blue loveseat and fan gear on the walls. It feels lived-in and fun; it just needs warmer light and a bit more order.',
@@ -827,7 +986,7 @@ Reply with only JSON: {"style":{"name":2-4 word theme name,"summary":1-2 sentenc
  "place":optional, only for things that sit in a spot in the room: {"type":one of ${TYPES.map(t=>'"'+t+'"').join(',')},"x":m,"z":m,"y":m,"w":m,"d":m,"h":m,"rot":0|90|180|270,"color":"#rrggbb"} placed where it fits without overlapping existing furniture}]}`};
 const themeGo=async()=>{const t=$('themeIn').value.trim().slice(0,120),m=$('themeMsg');if(!S.res)return;
   if(!t){m.textContent='Type a theme first, or tap one of the ideas.';return}
-  if(!SAMPLE){m.textContent='Themes need Claude, which is not available here.';return}
+  if(!SAMPLE){if(LOCAL&&!busy)localTheme(t);else m.textContent='Themes need Claude, which is not available here.';return}
   if(busy)return;busy=true;$('themeGo').disabled=true;m.textContent=`Restyling your room as "${t}"… about 20 seconds.`;
   try{const out=await ask(themePrompt(t)),c=clean({...out,seen:S.res.seen,gaps:S.res.gaps});
     if(!c||!c.picks.length)throw {message:'empty'};
@@ -846,7 +1005,7 @@ $('themeIn').addEventListener('keydown',e=>{if(e.key==='Enter')themeGo()});
 $('themeOff').addEventListener('click',()=>{const r=S.res;if(!r?.orig)return;r.style=r.orig.style;r.picks=r.orig.picks;r.orig=null;r.theme=null;S.saved=[];$('themeMsg').textContent='';drawRes()});
 
 // ---- start ----
-const start=d=>{if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
+const start=d=>{if(LOCAL)document.querySelectorAll('[data-local]').forEach(e=>{const t=e.dataset.local;if(e.querySelector('b')){const[a,...b]=t.split('. ');e.innerHTML='<b>'+esc(a)+'.</b> '+esc(b.join('. '))}else e.textContent=t});if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
   if(d&&d.res){S.res=d.res;S.saved=d.saved||[];S.budget=d.budget||'mix';S.goals=d.goals||S.goals;S.region=d.region||'us';$('region').value=S.region}
   if(d&&d.extra)$('extra').value=d.extra;
   if(!S.region){S.region=/GB|IE/i.test(navigator.language||'')||/Europe\/(London|Dublin)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')?'uk':'us';$('region').value=S.region}drawChips();drawThumbs();drawRes();

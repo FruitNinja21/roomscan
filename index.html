@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomScan picks</title>
+<meta name="claude:search" content="A room scanner that turns photos of your bedroom or dorm into personalised shopping picks. Upload pictures, choose a budget and goal, and Claude names your style, spots what is already there and suggests products with store links. It also builds a simple 3D model of the room to orbit or walk through, and can restyle it in any theme you type. Like an interior design quiz or a virtual room makeover advisor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15101a);--ink:light-dark(#1d1424,#f3ecf7);--mute:light-dark(#6b5d75,#b4a6be);
+--plum:#2d1b3d;--lilac:light-dark(#f1eaf6,#241a2d);--line:light-dark(#e2d7ea,#3a2d45);--coral:#ff5b3a;--coralInk:light-dark(#c93a1c,#ff8a6f);--card:light-dark(#ffffff,#1d1623)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0}
+a{color:inherit}
+button,select,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header.top{background:var(--plum);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:10px;padding-block:12px}
+.logo{font:700 20px Outfit,sans-serif;display:flex;align-items:center;gap:8px}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--coral);display:inline-block;position:relative}
+.logo i::after{content:"";position:absolute;inset:6px;border:2px solid #fff;border-radius:3px}
+header.top small{margin-left:auto;color:#d9c9e6;font-size:13px}
+.hero{background:var(--plum);color:#fff;padding:20px 0 34px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(32px,6vw,52px)}
+.hero p{color:#e4d8ee;max-width:34em;margin:14px 0 0}
+.steps{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0;padding:0;list-style:none;color:#fff;font-size:14px}
+.steps li{display:flex;gap:8px;align-items:center}
+.steps b{width:24px;height:24px;border-radius:50%;background:#fff;color:var(--plum);display:grid;place-items:center;font-size:13px}
+.drop{position:relative;border-radius:18px;background:#3e2852;border:2px dashed #8f74a8;padding:16px;display:grid;gap:12px;color:#fff}
+.drop.over{border-color:var(--coral);background:#4a2f60}
+.drop svg{width:100%;height:auto;display:block;border-radius:12px}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--coral);color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.drop small{color:#d9c9e6}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.thumbs:empty{display:none}
+.th{position:relative;flex:none}
+.th img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
+.th button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:#fff;color:var(--plum);font-weight:700;line-height:1}
+.opts{background:var(--lilac);padding:22px 0}
+.opts .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px;align-items:end}
+.opts h3{font-size:15px;margin-bottom:8px;font-family:Inter,sans-serif;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}
+:root[data-theme=dark] .chips button[aria-pressed=true]{background:#f3ecf7;color:#2d1b3d}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chips button[aria-pressed=true]{background:#f3ecf7;color:#2d1b3d}}
+select,textarea{min-height:44px;font-size:16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.go{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#status{font-size:14px;color:var(--mute)}
+.res{padding:30px 0 10px}
+.res[hidden]{display:none}
+.style{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.style h2{font-size:clamp(28px,4.5vw,44px)}
+.kick{font-size:14px;color:var(--coralInk);font-weight:600;margin-bottom:6px}
+.pal{display:flex;height:64px;border-radius:14px;overflow:hidden;margin-top:14px}
+.pal span{flex:1;position:relative}
+.palk{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.seen h3{font-size:16px;margin:0 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.tags li{padding:4px 10px;border-radius:999px;background:var(--lilac);font-size:14px}
+.tags.gap li{background:transparent;border:1.5px dashed var(--coral)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:18px 0 12px}
+.bar h2{font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;list-style:none;padding:0;margin:0}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card h3{font-size:19px}
+.price{font-weight:600;white-space:nowrap}
+.pri{font-size:13px;font-weight:600;color:var(--coralInk)}
+.why{color:var(--mute);font-size:15px;margin:0}
+.buy{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.buy a{min-height:40px;padding:0 12px;border-radius:10px;background:var(--lilac);display:inline-flex;align-items:center;font-size:14px;font-weight:600;text-decoration:none}
+.buy a.amz{background:var(--plum);color:#fff}
+.saveb{align-self:flex-start;border:0;background:none;color:var(--mute);padding:6px 0;font-size:14px;min-height:36px}
+.saveb[aria-pressed=true]{color:var(--coralInk);font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+.theme{padding:22px 0 8px}.theme h2{font-size:26px}.theme .go{margin-top:10px}.theme .chips{margin-top:8px}
+#themeIn{flex:1 1 260px;min-height:46px;font-size:16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+.r3d{padding:22px 0;border-bottom:1px solid var(--line)}.r3d[hidden]{display:none}
+.vbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vbar h2{font-size:26px}.vbar label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}.vbar select{width:auto}
+#stage{position:relative;height:min(62vh,540px);min-height:320px;border-radius:16px;overflow:hidden;background:#1b1324;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#stage .ov{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#stage .ov>*{pointer-events:auto}
+#spots{top:10px}#spots button,#tapped{min-height:38px;padding:0 12px;border-radius:999px;border:0;background:rgba(255,255,255,.9);color:#2d1b3d;font-size:14px;font-weight:600}
+#spots button[aria-pressed=true]{background:var(--coral);color:#fff}
+#tapped{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;pointer-events:none}#tapped[hidden]{display:none}
+#pad{position:absolute;right:14px;bottom:14px;width:118px;height:118px;border-radius:50%!important;background:rgba(0,0,0,.55);border:2px solid #9dff00;touch-action:none;cursor:grab}#knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#9dff00;box-shadow:0 0 12px rgba(157,255,0,.6);pointer-events:none}#pad[hidden],#spots[hidden]{display:none}
+#pad button{width:48px;height:48px;border-radius:12px;border:0;background:rgba(255,255,255,.9);color:#2d1b3d;font-size:20px;font-weight:700;touch-action:none}
+#hint3d{position:absolute;left:12px;bottom:12px;color:#fff;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:10px;font-size:13px;pointer-events:none;max-width:calc(100% - 200px)}
+.msg{background:var(--lilac);border-radius:14px;padding:14px 16px;margin:16px 0}
+.msg[hidden]{display:none}
+footer{margin-top:40px;background:var(--plum);color:#e4d8ee;font-size:14px;padding:22px 0 30px}
+footer p{margin:0 0 8px;max-width:70ch}
+footer b{color:#fff}
+
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:5px;max-width:170px;white-space:nowrap;overflow:hidden;font:600 13px Verdana,sans-serif;color:#fff;background:rgba(0,0,0,.78);border:1px solid var(--c,#888);padding:3px 7px;min-height:26px;cursor:pointer}
+.lab i{width:9px;height:9px;flex:none;background:var(--c)}.lab em{font-style:normal;color:var(--c)}
+.lab[hidden]{display:none}.lab.own{color:#ccc;border-color:#555;font-weight:400}
+.legend{margin-bottom:10px}.legend button{display:inline-flex;align-items:center;gap:6px}.legend i{width:11px;height:11px;background:var(--c);display:inline-block}
+.legend button[aria-pressed=false]{opacity:.45}
+#pinfo{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:#151516;border:2px outset #3c3c3c;box-shadow:4px 4px 0 #000;padding:12px 14px;display:grid;gap:4px;max-width:420px}
+#pinfo[hidden]{display:none}#pinfo b{font-size:16px;color:#fff;padding-right:30px}#pinfo .pc{font:700 13px "Courier New",monospace}#pinfo .pp{color:#9dff00;font-family:"Courier New",monospace}
+#pinfo small{color:#bdbdb5;font-size:14px}#pinfo .swap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px;color:#9a9a92}#pinfo .swap button{min-height:36px;padding:0 10px;background:#2a2a2d;color:#d6d6d0;border:2px outset #555;font-size:13px}#pinfo .x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:2px outset #555;background:#2a2a2d;color:#fff;font-size:18px}
+/* ===== grungy 2000s chat room ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0b0b0c;--ink:#d6d6d0;--mute:#9a9a92;--lilac:#1a1a1c;--line:#3a3a3a;--card:#151516;
+--coral:#9dff00;--coralInk:#9dff00;--plum:#1d1d20;--hi:#5a5a5a;--lo:#000;--pink:#ff2e88;--link:#5aa9ff}
+body{font-family:Verdana,Tahoma,Geneva,sans-serif;font-size:15px;background:#0b0b0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);z-index:50}
+h1,h2,.logo{font-family:VT323,"Courier New",monospace;font-weight:400;letter-spacing:.02em}
+h3{font-family:Verdana,Tahoma,sans-serif}
+.bevel,.drop,.card,.msg,#stage,.chips button,.btn,select,textarea,#themeIn,.pal{border-radius:0!important}
+header.top{background:linear-gradient(180deg,#3a3a3e,#1c1c1f);border-bottom:2px solid #000;color:#d6d6d0}
+header.top small{color:#9dff00;font-family:VT323,monospace;font-size:18px}
+header.top small::before{content:"● ";color:#9dff00}
+.logo{font-size:30px;color:#fff;text-shadow:2px 2px 0 #ff2e88}
+.logo i{border-radius:0;background:#9dff00;box-shadow:2px 2px 0 #ff2e88}.logo i::after{border-color:#000;border-radius:0}
+.hero{background:#0b0b0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");color:#d6d6d0;border-bottom:2px dashed #333}
+.hero h1{color:#9dff00;text-shadow:0 0 8px rgba(157,255,0,.45),3px 3px 0 #000;font-size:clamp(40px,8vw,64px);line-height:.95}
+.hero p{color:#bdbdb5}
+.steps{display:block;font-family:"Courier New",monospace;font-size:14px;background:#000;border:2px inset #444;padding:10px 12px;color:#d6d6d0}
+.steps li{display:block;padding:2px 0}.steps b{display:none}
+.steps li::before{content:"<RoomScan_bot> ";color:#ff2e88;font-weight:700}
+.steps li:first-child::before{content:"*** you have joined #roomscan\A<RoomScan_bot> ";white-space:pre;color:#ff2e88}
+.drop{background:#c0c0c0;border:2px outset #e0e0e0;color:#000;padding:38px 10px 10px;box-shadow:4px 4px 0 #000}
+.drop::before{content:"RoomScan Messenger - [upload pics]";position:absolute;top:2px;left:2px;right:2px;height:26px;background:linear-gradient(90deg,#3b0a2a,#7a1050 60%,#2a2a2a);color:#fff;font:700 13px Verdana,sans-serif;display:flex;align-items:center;padding-left:8px}
+.drop::after{content:"_ □ ×";position:absolute;top:5px;right:8px;color:#fff;font:700 13px Verdana,sans-serif;letter-spacing:6px}
+.drop svg{border:2px inset #888;border-radius:0}
+.drop small{color:#222}
+.drop.over{background:#d8ffd0}
+.th img{border-radius:0;border:2px inset #888}.th button{border-radius:0;background:#ff2e88;color:#fff}
+.btn{background:#9dff00;color:#000;border:2px outset #d4ff80;font-family:Verdana,sans-serif;font-weight:700;text-transform:lowercase;box-shadow:3px 3px 0 #000;min-height:44px}
+.btn:active{border-style:inset;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.ghost{background:#2a2a2d;color:#d6d6d0;border:2px outset #555}
+.drop .btn{background:#e0e0e0;color:#000;border:2px outset #fff}
+.opts{background:#121214;border-bottom:2px dashed #333}
+.opts h3{font-family:VT323,monospace;font-size:22px;font-weight:400;color:#9dff00}
+.chips button{background:#2a2a2d;color:#d6d6d0;border:2px outset #555;font-size:14px}
+.chips button[aria-pressed=true],:root[data-theme=dark] .chips button[aria-pressed=true]{background:#ff2e88;color:#fff;border:2px inset #ff7ab5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chips button[aria-pressed=true]{background:#ff2e88;color:#fff}}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .chips button[aria-pressed=true]{background:#ff2e88;color:#fff}}
+select,textarea,#themeIn{background:#000;color:#9dff00;border:2px inset #444;font-family:"Courier New",monospace}
+#status,.note{color:#9a9a92}
+.msg{background:#000;border:2px inset #444;color:#9dff00;font-family:"Courier New",monospace}
+.msg::before{content:"<RoomScan_bot> ";color:#ff2e88;font-weight:700}
+.style{border-bottom:2px dashed #333}
+.style h2,.vbar h2,.bar h2,.theme h2{color:#9dff00;font-size:clamp(32px,6vw,46px);text-shadow:0 0 8px rgba(157,255,0,.35)}
+.style h2::before,.vbar h2::before,.bar h2::before,.theme h2::before{content:"> ";color:#ff2e88}
+.bar h2::after,.theme h2::after{content:"_";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.bar h2::after,.theme h2::after{animation:none}}
+.kick{color:#ff2e88;font-family:"Courier New",monospace}
+.pal{border:2px inset #444}
+.tags li{background:#1d1d20;border:1px solid #444;border-radius:0;font-family:"Courier New",monospace;font-size:14px}
+.tags.gap li{border:1px dashed #ff2e88}
+.card{background:#151516;border:2px outset #3c3c3c;box-shadow:4px 4px 0 #000}
+.card h3{font-size:17px;color:#fff}
+.pri{color:#ff2e88;font-family:"Courier New",monospace}
+.price{color:#9dff00;font-family:"Courier New",monospace}
+.buy a{background:none;border-radius:0;color:var(--link);text-decoration:underline;padding:0 6px;min-height:40px}
+.buy a:visited{color:#c58aff}
+.buy a.amz{background:none;color:#ffcc00}
+.saveb{color:#9a9a92}.saveb[aria-pressed=true]{color:#ff2e88}
+.r3d{border-bottom:2px dashed #333}
+#stage{border:2px inset #444;box-shadow:4px 4px 0 #000}
+#spots button,#tapped,#pad button{border-radius:0;background:#c0c0c0;color:#000;border:2px outset #fff}
+#spots button[aria-pressed=true]{background:#ff2e88;color:#fff}
+#hint3d{border-radius:0;font-family:"Courier New",monospace;background:#000;color:#9dff00}
+.theme .note{color:#9a9a92}
+footer{background:#000;border-top:2px dashed #333;color:#9a9a92;font-family:"Courier New",monospace;font-size:13px}
+footer b{color:#ff2e88}
+#editBtn[aria-pressed=true]{background:#ffcc00!important;color:#000!important}
+.shopbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:10px;padding:10px 12px;background:#000;border:2px inset #444;font-family:"Courier New",monospace}
+.shopbar b{color:#9dff00;font-size:18px}.shopbar span{color:#bdbdb5;font-size:14px}.shopbar[hidden]{display:none}.cap{display:flex;align-items:center;gap:8px;color:#bdbdb5;font-size:14px}#cap{width:110px;min-height:44px;font-size:16px;padding:0 10px}
+.resume{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#legend button[aria-pressed=true]{background:#2a2a2d;color:#d6d6d0;border:2px outset #555}#legend button[data-night][aria-pressed=true]{background:#1a1f4a;color:#fff}
+@media(prefers-reduced-motion:no-preference){.drop .beam{animation:beam 3.2s linear infinite}@keyframes beam{from{transform:translateX(-60px)}to{transform:translateX(400px)}}}
+@media(max-width:760px){.hero .wrap,.style{grid-template-columns:minmax(0,1fr)}.hero{padding-top:8px}header.top small{display:none}}
+@media(prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="logo"><i></i>RoomScan</span><small>online · #roomscan</small></div></header>
+
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>Show us your room. Get picks that fit it.</h1>
+    <p>Add a few photos. RoomScan reads your style, spots what you already own and what is missing, builds a 3D model you can walk around in, then lines up products that suit your space and budget.</p>
+    <ol class="steps"><li><b>1</b>drop ur room pics below</li><li><b>2</b>pick a budget + vibe</li><li><b>3</b>get ur picks + walk round ur room in 3D</li></ol>
+  </div>
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 400 230" aria-hidden="true">
+      <defs>
+        <linearGradient id="yw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0f4a"/><stop offset=".55" stop-color="#3b1360"/><stop offset="1" stop-color="#14306b"/></linearGradient>
+        <linearGradient id="yf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2a86"/><stop offset="1" stop-color="#2a1250"/></linearGradient>
+        <linearGradient id="ych" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9cbd6"/><stop offset=".5" stop-color="#7d8094"/><stop offset="1" stop-color="#e9eaf2"/></linearGradient>
+        <linearGradient id="yb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fe3ff" stop-opacity=".95"/><stop offset="1" stop-color="#1f7bd6" stop-opacity=".85"/></linearGradient>
+        <linearGradient id="yl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient>
+        <linearGradient id="ys" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9dff00" stop-opacity="0"/><stop offset=".5" stop-color="#9dff00" stop-opacity=".55"/><stop offset="1" stop-color="#9dff00" stop-opacity="0"/></linearGradient>
+        <radialGradient id="yg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff4fd8" stop-opacity=".55"/><stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/></radialGradient>
+        <pattern id="ygrid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#9dff00" stroke-opacity=".12"/></pattern>
+      </defs>
+      <rect width="400" height="230" fill="url(#yw)"/>
+      <path d="M0 172 L400 172 L400 230 L0 230Z" fill="url(#yf)"/>
+      <path d="M0 200 L400 200 M0 186 L400 186 M80 172 L40 230 M170 172 L160 230 M250 172 L270 230 M330 172 L370 230" stroke="#ff4fd8" stroke-opacity=".25"/>
+      <g fill="#d8ff6a" opacity=".9"><path d="M30 26l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/><path d="M372 30l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" transform="scale(.9) translate(30 0)"/><circle cx="210" cy="20" r="2"/><circle cx="250" cy="44" r="1.5"/><circle cx="120" cy="14" r="1.5"/><circle cx="300" cy="18" r="2"/></g>
+      <g><rect x="196" y="28" width="58" height="76" rx="2" fill="#ff4fd8"/><rect x="200" y="32" width="50" height="68" fill="#1b0b33"/><text x="225" y="58" fill="#9dff00" font-family="VT323,monospace" font-size="15" text-anchor="middle">LUV</text><text x="225" y="74" fill="#6fe3ff" font-family="VT323,monospace" font-size="15" text-anchor="middle">2K</text><circle cx="225" cy="88" r="6" fill="none" stroke="#ff9a3c" stroke-width="2"/></g>
+      <g stroke="#ff9ae6" stroke-width="1.5" stroke-dasharray="2 4" opacity=".85"><path d="M282 22v112M290 22v108M298 22v114M306 22v110M314 22v116M322 22v108M330 22v112"/></g>
+      <rect x="278" y="18" width="58" height="5" fill="url(#ych)"/>
+      <rect x="18" y="128" width="150" height="8" rx="2" fill="url(#ych)"/><rect x="26" y="136" width="6" height="38" fill="#7d8094"/><rect x="154" y="136" width="6" height="38" fill="#7d8094"/>
+      <g><path d="M40 70 Q38 64 46 63 L108 63 Q116 64 114 70 L118 120 Q118 128 110 128 L44 128 Q36 128 36 120Z" fill="url(#yb)" stroke="#bdf3ff" stroke-width="2"/>
+        <rect x="50" y="72" width="54" height="38" rx="5" fill="#0b1630"/><rect x="54" y="76" width="46" height="30" rx="3" fill="#123a5c"/>
+        <text x="58" y="88" fill="#9dff00" font-family="VT323,monospace" font-size="10">BRB :)</text><text x="58" y="100" fill="#ff9ae6" font-family="VT323,monospace" font-size="10">a/s/l?</text>
+        <path d="M48 70 Q60 66 72 68" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none"/>
+        <rect x="58" y="116" width="38" height="5" rx="2" fill="#bdf3ff" opacity=".7"/></g>
+      <rect x="128" y="120" width="26" height="8" rx="2" fill="#ff4fd8"/><rect x="130" y="114" width="10" height="7" rx="2" fill="#c9cbd6"/>
+      <g><circle cx="146" cy="106" r="26" fill="url(#yg)"/><path d="M140 126 L152 126 L150 120 L142 120Z" fill="url(#ych)"/><path d="M142 120 L139 92 Q146 84 153 92 L150 120Z" fill="url(#yl)" opacity=".9"/>
+        <circle cx="145" cy="110" r="3" fill="#ffe14f"/><ellipse cx="147" cy="99" rx="3" ry="4" fill="#ffe14f"/><path d="M139 92 Q146 82 153 92" fill="url(#ych)"/></g>
+      <g stroke="#bdf3ff" stroke-width="2" fill="#6fe3ff" fill-opacity=".55"><ellipse cx="236" cy="171" rx="40" ry="7" fill="#000" fill-opacity=".3" stroke="none"/>
+        <rect x="212" y="118" width="48" height="40" rx="16"/><path d="M216 132h40M215 145h42" stroke-opacity=".7"/>
+        <rect x="200" y="140" width="72" height="28" rx="14" fill-opacity=".65"/><path d="M206 154h60" stroke-opacity=".7"/>
+        <rect x="196" y="132" width="20" height="38" rx="10" fill-opacity=".75"/><rect x="256" y="132" width="20" height="38" rx="10" fill-opacity=".75"/>
+        <path d="M201 140v-2M261 140v-2" stroke="#fff"/><path d="M218 124q6-4 14-4" stroke="#fff" fill="none"/></g>
+      <g><rect x="356" y="84" width="22" height="88" rx="2" fill="url(#ych)"/><g fill="#1b0b33"><rect x="359" y="88" width="16" height="7"/><rect x="359" y="98" width="16" height="7"/><rect x="359" y="108" width="16" height="7"/><rect x="359" y="118" width="16" height="7"/><rect x="359" y="128" width="16" height="7"/><rect x="359" y="138" width="16" height="7"/><rect x="359" y="148" width="16" height="7"/><rect x="359" y="158" width="16" height="7"/></g>
+        <g fill="#ff4fd8"><rect x="373" y="90" width="2" height="3"/><rect x="373" y="110" width="2" height="3"/><rect x="373" y="140" width="2" height="3"/></g></g>
+      <g transform="rotate(-18 110 194)"><circle cx="110" cy="194" r="14" fill="url(#ych)"/><circle cx="110" cy="194" r="14" fill="none" stroke="#ff4fd8" stroke-opacity=".6" stroke-width="3"/><circle cx="110" cy="194" r="3" fill="#2a1250"/></g>
+      <rect x="168" y="190" width="12" height="22" rx="3" fill="#9dff00"/><rect x="170" y="193" width="8" height="6" fill="#0b1630"/>
+      <rect width="400" height="230" fill="url(#ygrid)"/>
+      <g class="beam"><rect x="0" y="0" width="60" height="230" fill="url(#ys)"/><rect x="29" y="0" width="2" height="230" fill="#9dff00"/></g>
+      <path d="M12 12h18M12 12v18M388 12h-18M388 12v18M12 218h18M12 218v-18M388 218h-18M388 218v-18" stroke="#9dff00" stroke-width="3" fill="none"/>
+      <rect x="250" y="204" width="134" height="14" fill="#000" stroke="#9dff00"/><rect x="252" y="206" width="84" height="10" fill="#9dff00" class="bar"/><text x="252" y="200" fill="#9dff00" font-family="VT323,monospace" font-size="14">scanning room... 62%</text>
+    </svg>
+    <div class="pick">
+      <label class="btn" for="file">Add photos</label>
+      <input id="file" type="file" accept="image/*" multiple hidden>
+      <small>Up to 6 photos. Take wide shots from each corner, with the lights on.</small>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+</div></section>
+
+<section class="opts"><div class="wrap">
+  <div><h3>Budget per item</h3><div class="chips" id="budget"></div></div>
+  <div><h3>What do you want more of?</h3><div class="chips" id="goal"></div></div>
+  <div><h3>Shopping in</h3>
+    <select id="region" aria-label="Shopping country"><option value="us">United States ($)</option><option value="uk">United Kingdom (£)</option></select></div>
+  <div><h3>Anything else? (optional)</h3><textarea id="extra" placeholder="For example: I love Pokémon, no drilling allowed, small desk"></textarea></div>
+  <div class="go"><button class="btn" id="scan" disabled>Scan my room</button><button class="btn ghost" id="demo">See an example</button><span id="status" role="status">Add at least one photo to start.</span></div>
+</div></section>
+
+<div class="wrap"><div class="msg" id="msg" hidden></div></div>
+
+<section class="res" id="res" hidden><div class="wrap">
+  <div class="style">
+    <div><div class="kick" id="kick">Your style</div><h2 id="sname"></h2><p id="ssum"></p><div class="pal" id="pal"></div><div class="palk" id="palk"></div></div>
+    <div class="seen"><h3>Spotted in your room</h3><ul class="tags" id="seen"></ul><h3>What would make it better</h3><ul class="tags gap" id="gaps"></ul></div>
+  </div>
+  <div class="theme">
+    <h2>Dream up a theme</h2>
+    <p class="note">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
+    <div class="chips" id="themeIdeas"></div>
+    <div class="go"><input id="themeIn" maxlength="120" placeholder="For example: Spider-Man at night, cottagecore, football match day" aria-label="Your theme"><button class="btn" id="themeGo">Restyle my room</button><button class="btn ghost" id="themeOff" hidden>Back to my room</button></div>
+    <p id="themeMsg" class="note" role="status"></p>
+  </div>
+  <p class="msg" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
+  <div class="r3d" id="r3d" hidden>
+    <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button></div>
+      <label>Your height <select id="tall" aria-label="Your height"></select></label></div>
+    <div class="chips legend" id="legend"></div>
+    <div id="stage"><div class="ov" id="spots" hidden></div><div id="labels"></div><span id="tapped" hidden></span><div id="pinfo" hidden></div><div id="pad" hidden aria-label="Joystick: drag to walk"><span id="knob"></span></div><span id="hint3d">Drag to spin · pinch to zoom · tap anything</span></div>
+    <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
+    <p class="note">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
+  </div>
+  <div class="bar"><h2>Your picks</h2><div class="chips" id="filt"></div></div>
+  <ul class="grid" id="picks"></ul>
+  <div class="bar"><span class="note" id="tot"></span><div class="go"><button class="btn ghost" id="copy">Copy my list</button><button class="btn ghost" id="more">More picks</button></div></div>
+  <p class="note">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b>Affiliate disclosure.</b> Some links on this page are affiliate links. If you buy through them, RoomScan may earn a small commission at no extra cost to you. As an Amazon Associate, RoomScan earns from qualifying purchases.</p>
+  <p><b>Your photos.</b> Photos are sent to Claude only to describe your room. This page does not store or share them.</p>
+</div></footer>
+
+<script>
+{
+// ===== Settings: paste your affiliate tracking IDs here once you have them =====
+const AFFILIATE={
+  amazonUS:'',   // Amazon Associates US tracking ID, like "yourname-20"
+  amazonUK:''    // Amazon Associates UK tracking ID, like "yourname-21"
+};
+// ================================================================================
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BUDGETS=[['low','Under $25'],['mid','$25 to $75'],['high','$75+'],['mix','Mix it up']];
+const GOALS=['Cozier','More storage','Better lighting','Gaming setup','Study focus','Wall decor','Sleep better','Surprise me'];
+const S={budget:'mix',goals:['Cozier'],res:null,filter:'all',saved:[]};
+let shots=[],SAMPLE=null,busy=false,MAXIMG=6;
+
+const drawChips=()=>{
+  $('budget').innerHTML=BUDGETS.map(([k,l])=>`<button data-b="${k}" aria-pressed="${S.budget===k}">${S.region==='uk'?l.replace(/\$/g,'£'):l}</button>`).join('');
+  $('goal').innerHTML=GOALS.map(g=>`<button data-g="${g}" aria-pressed="${S.goals.includes(g)}">${g}</button>`).join('')};
+$('budget').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.budget=b.dataset.b;drawChips()}});
+$('goal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;S.goals=S.goals.includes(g)?S.goals.filter(x=>x!==g):[...S.goals,g];drawChips()});
+$('region').addEventListener('change',()=>{S.region=$('region').value;drawChips();if(S.res)drawRes()});
+
+// ---- photos, shrunk before sending ----
+const toJpeg=(src,w,h)=>{const k=Math.min(1,896/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',0.75))};
+const fromImage=async f=>{const url=URL.createObjectURL(f);try{const im=new Image();im.src=url;await im.decode();return await toJpeg(im,im.naturalWidth,im.naturalHeight)}finally{URL.revokeObjectURL(url)}};
+const addFiles=async files=>{
+  $('status').textContent='Preparing your photos…';
+  for(const f of files){if(shots.length>=6)break;
+    try{if(f.type.startsWith('image/'))shots.push(await fromImage(f));else $('status').textContent='Only photos work here. Skipped '+f.name+'.'}
+    catch(e){$('status').textContent='Could not read '+f.name+'. Try a JPG or PNG photo.'}}
+  drawThumbs()};
+const drawThumbs=()=>{
+  [...$('thumbs').querySelectorAll('img')].forEach(i=>URL.revokeObjectURL(i.src));
+  $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}"><button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
+  $('scan').disabled=!shots.length||busy;
+  $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`:'Add at least one photo to start.'};
+$('file').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){shots.splice(+b.dataset.x,1);drawThumbs()}});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+
+// ---- store links ----
+const STORES={
+  us:[['Amazon',q=>'https://www.amazon.com/s?k='+q+(AFFILIATE.amazonUS?'&tag='+encodeURIComponent(AFFILIATE.amazonUS):''),'amz'],
+      ['Target',q=>'https://www.target.com/s?searchTerm='+q],['Walmart',q=>'https://www.walmart.com/search?q='+q],['IKEA',q=>'https://www.ikea.com/us/en/search/?q='+q]],
+  uk:[['Amazon',q=>'https://www.amazon.co.uk/s?k='+q+(AFFILIATE.amazonUK?'&tag='+encodeURIComponent(AFFILIATE.amazonUK):''),'amz'],
+      ['Argos',q=>'https://www.argos.co.uk/search/'+q+'/'],['IKEA',q=>'https://www.ikea.com/gb/en/search/?q='+q]]};
+const links=p=>{const q=encodeURIComponent(String(p.query||p.name).slice(0,90));
+  return (STORES[S.region]||STORES.us).map(([n,f,c])=>`<a class="${c||''}" href="${esc(f(q))}" target="_blank" rel="noopener noreferrer sponsored">${n} ↗</a>`).join('')};
+const cur=()=>S.region==='uk'?'£':'$';
+
+// ---- results ----
+const PRI={must:'Biggest impact',nice:'Nice to have',splurge:'Worth a splurge'};
+const hex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null;
+const num=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+const TYPES=['bed','desk','table','chair','sofa','beanbag','shelf','bookcase','dresser','wardrobe','cabinet','nightstand','lamp','floorlamp','rug','plant','monitor','tv','pc','box','bin','basket','suitcase','poster','flag','mirror','art','curtain','fridge','strip','throw','small','other'];
+const WALLS=['n','s','e','w'];
+const cleanItem=(o,w,d)=>({name:String(o.name||o.type||'Item').slice(0,40),type:TYPES.includes(o.type)?o.type:'other',
+  x:num(o.x,0,w,w/2),z:num(o.z,0,d,d/2),y:num(o.y,0,3,0),w:num(o.w,.05,4.5,.5),d:num(o.d,.02,4.5,.5),h:num(o.h,.01,3,.5),rot:num(o.rot,-360,360,0),color:hex(o.color)||'#8a7f99'});
+const cleanRoom=m=>{if(!m||typeof m!=='object'||!Array.isArray(m.items))return null;const w=num(m.w,2,9,3.5),d=num(m.d,2,9,4);
+  return {w,d,h:num(m.h,2.1,4,2.5),wall:hex(m.wall)||'#d9d3e3',floor:hex(m.floor)||'#9a7b5f',
+    door:{wall:WALLS.includes(m.door?.wall)?m.door.wall:'s',at:num(m.door?.at,0,1,.25)},
+    windows:(Array.isArray(m.windows)?m.windows:[]).slice(0,4).map(o=>({wall:WALLS.includes(o?.wall)?o.wall:'n',at:num(o?.at,0,1,.5),w:num(o?.w,.4,4,1.2)})),
+    items:m.items.slice(0,30).filter(o=>o&&typeof o==='object').map(o=>cleanItem(o,w,d))}};
+const clean=r=>{if(!r||typeof r!=='object')return null;const st=r.style||{};
+  const picks=(Array.isArray(r.picks)?r.picks:[]).filter(p=>p&&p.name).slice(0,16).map(p=>({name:String(p.name).slice(0,60),why:String(p.why||'').slice(0,160),
+    category:String(p.category||'Other').slice(0,24),price:Math.max(0,Math.round(+p.price||0)),priority:PRI[p.priority]?p.priority:'nice',query:String(p.query||p.name).slice(0,90),place:p.place&&typeof p.place==='object'?p.place:null,auto:!!p.auto}));
+  return {style:{name:String(st.name||'Your style').slice(0,60),summary:String(st.summary||'').slice(0,320),palette:(Array.isArray(st.palette)?st.palette:[]).map(c=>({name:String(c&&c.name||'').slice(0,24),hex:hex(c&&c.hex)})).filter(c=>c.hex).slice(0,6)},
+    seen:(Array.isArray(r.seen)?r.seen:[]).map(String).slice(0,18),gaps:(Array.isArray(r.gaps)?r.gaps:[]).map(String).slice(0,8),picks,room:cleanRoom(r.room),example:!!r.example,theme:null,orig:null}};
+const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
+  $('res').hidden=false;
+  $('kick').textContent=r.example?'Example room · your style':'Your style';
+  $('sname').textContent=r.style.name;$('ssum').textContent=r.style.summary;
+  $('pal').innerHTML=r.style.palette.map(c=>`<span style="background:${c.hex}" title="${esc(c.name)}"></span>`).join('');
+  $('palk').innerHTML=r.style.palette.map(c=>`<span>${esc(c.name)}</span>`).join('');
+  $('seen').innerHTML=r.seen.map(s=>`<li>${esc(s)}</li>`).join('');
+  $('gaps').innerHTML=r.gaps.map(s=>`<li>${esc(s)}</li>`).join('');
+  const cats=['all',...new Set(r.picks.map(p=>p.category))];if(!cats.includes(S.filter))S.filter='all';
+  $('filt').innerHTML=cats.map(c=>`<button data-f="${esc(c)}" aria-pressed="${S.filter===c}">${c==='all'?'All':esc(c)}</button>`).join('');
+  const order={must:0,nice:1,splurge:2},list=r.picks.filter(p=>S.filter==='all'||p.category===S.filter).sort((a,b)=>order[a.priority]-order[b.priority]);
+  $('picks').innerHTML=list.map(p=>{const on=S.saved.includes(p.name);return `<li class="card"><span class="pri">${PRI[p.priority]} · ${esc(p.category)}</span>
+    <div class="top"><h3>${esc(p.name)}</h3><span class="price">${p.price?'≈'+cur()+p.price:''}</span></div><p class="why">${esc(p.why)}</p>
+    <button class="saveb" data-s="${esc(p.name)}" aria-pressed="${on}">${on?'♥ Saved':'♡ Save'}</button><div class="buy">${links(p)}</div></li>`}).join('');
+  const sv=r.picks.filter(p=>S.saved.includes(p.name)),tot=(sv.length?sv:r.picks.filter(p=>p.priority==='must')).reduce((a,p)=>a+p.price,0);
+  $('tot').textContent=sv.length?`${sv.length} saved · about ${cur()}${tot} total`:`Biggest-impact picks total about ${cur()}${tot}`;
+  $('more').hidden=!SAMPLE||r.example||!shots.length||!!r.theme;
+  $('themeOff').hidden=!r.theme;$('kick').textContent=r.theme?'Your dream theme':r.example?'Example room · your style':'Your style';
+  show3d();saveLast()};
+$('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;drawRes()}});
+$('picks').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const n=b.dataset.s;S.saved=S.saved.includes(n)?S.saved.filter(x=>x!==n):[...S.saved,n];drawRes()});
+$('copy').addEventListener('click',async()=>{const r=S.res;if(!r)return;const sv=r.picks.filter(p=>S.saved.includes(p.name)),l=sv.length?sv:r.picks;
+  const t=`My RoomScan picks (${r.style.name})\n`+l.map(p=>`- ${p.name}${p.price?' (about '+cur()+p.price+')':''}: ${STORES[S.region==='uk'?'uk':'us'][0][1](encodeURIComponent(p.query))}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy my list',1800)});
+
+// ---- asking Claude ----
+const prompt=more=>{const uk=S.region==='uk',b=BUDGETS.find(x=>x[0]===S.budget)[1];
+  return `You are an interior stylist for bedrooms, dorms and small spaces. Look at the ${shots.length} attached photo(s) of one person's room.
+1. Name their current style in 2 to 4 words and summarise it in one or two friendly sentences written to them ("you").
+2. Give a palette of 4 or 5 colours that suits the room, as hex codes.
+3. List the notable things you can see (furniture, decor, tech, hobbies, fandoms), up to 15 short items.
+4. List 3 to 6 short gaps: what the room is missing or could do better.
+5. Suggest ${more?'8 MORE products, all different from these already suggested: '+S.res.picks.map(p=>p.name).join('; ')+'.':'12 specific products to buy.'}
+Each product must fit what you saw (their hobbies, colours, size of the space, existing furniture) and their goals.
+Their goals: ${S.goals.join(', ')||'general upgrade'}. Budget per item: ${uk?b.replace(/\$/g,'£'):b}. They shop in the ${uk?'United Kingdom, prices in GBP':'United States, prices in USD'}.
+${$('extra').value.trim()?'Their note: '+$('extra').value.trim().slice(0,300):''}
+Prefer renter-friendly items (no drilling) unless the photos show otherwise. Do not suggest things they clearly already own.
+Reply with only JSON: {"style":{"name":string,"summary":string,"palette":[{"name":string,"hex":"#rrggbb"}]},"seen":[string],"gaps":[string],"picks":[{"name":short product name max 40 chars,"why":one sentence on why it suits THIS room max 120 chars,"category":one of "Lighting","Bedding","Storage","Decor","Desk","Gaming","Comfort","Plants","Organisation","Tech","Other","price":typical price as a number,"priority":"must"|"nice"|"splurge","query":store search words for this exact item}]}`};
+const layoutPrompt=()=>`Look at the attached photo(s) of one room and map it for a simple 3D model.
+Picture standing in the doorway looking in. x = metres from the left wall going right, z = metres from the far wall coming towards you. The room spans x 0..w and z 0..d. Walls: n = far wall, s = doorway side, w = left, e = right.
+Estimate real sizes from the furniture (single bed about 0.9 x 1.9 m, desk about 0.75 m high). Things seen in it: ${(S.res?.seen||[]).join(', ')}.
+For each notable item give [name, type, x, z, y, w, d, h, rot, colour]: x,z = its centre; y = height of its bottom off the floor (0 unless it sits on something); w,d,h = width, depth, height in metres; rot = where its front faces (0 towards the doorway, 180 towards the far wall, 90 right wall, 270 left wall; a bed's front is its foot end); colour as #rrggbb. Wall items (poster, flag, art, mirror) go at the wall they hang on.
+type is one of: ${TYPES.join(', ')}.
+At most 18 items.
+Also place each product we are recommending where it would really go in this room (on the desk, on the bed, on a wall, in a free floor spot, never overlapping furniture or blocking the door), using the same format but with the product's index first instead of its name:
+${(S.res?.picks||[]).map((p,i)=>i+': '+p.name+' ('+p.category+')').join('\n')}
+Reply with only JSON in exactly this shape:
+{"w":3.6,"d":4.2,"h":2.5,"wall":"#e6e1ea","floor":"#a7896b","door":["s",0.3],"win":[["n",0.5,1.4]],"items":[["Bed","bed",2.9,1.1,0,1,2,0.55,0,"#2f3b66"],["Desk","desk",1.1,0.4,0,1.4,0.65,0.75,180,"#2b2b2b"]],"picks":[[0,"lamp",1.6,0.35,0.75,0.25,0.25,0.45,0,"#f2c94c"]]}`;
+// turn the compact answer into the room shape
+const fromCompact=m=>{if(!m||typeof m!=='object')return null;const k=['name','type','x','z','y','w','d','h','rot','color'];
+  const items=(Array.isArray(m.items)?m.items:[]).map(a=>Array.isArray(a)?Object.fromEntries(k.map((n,i)=>[n,a[i]])):a);
+  const door=Array.isArray(m.door)?{wall:m.door[0],at:m.door[1]}:m.door;
+  const windows=(Array.isArray(m.win)?m.win:Array.isArray(m.windows)?m.windows:[]).map(a=>Array.isArray(a)?{wall:a[0],at:a[1],w:a[2]}:a);
+  return cleanRoom({...m,items,door,windows})};
+// if Claude cannot map the room, lay out what it saw along the walls so there is always a room to walk in
+const GUESS=[[/bed/i,'bed',1,2,.55],[/desk/i,'desk',1.3,.65,.75],[/chair|stool/i,'chair',.6,.6,1.1],[/sofa|couch|loveseat|futon/i,'sofa',1.6,.85,.85],[/bean ?bag/i,'beanbag',.8,.8,.6],
+  [/book ?shel|bookcase/i,'bookcase',.8,.3,1.4],[/shel/i,'shelf',.8,.3,1.2],[/dresser|drawers/i,'dresser',.9,.5,.9],[/wardrobe|closet|armoire/i,'wardrobe',1,.6,2],[/night ?stand|bedside/i,'nightstand',.45,.4,.55],
+  [/fridge|freezer/i,'fridge',.5,.5,.85],[/tv|television/i,'tv',1,.2,.6],[/monitor|screen/i,'monitor',.6,.2,.45],[/pc|computer|tower/i,'pc',.25,.5,.5],[/floor ?lamp/i,'floorlamp',.35,.35,1.6],[/lamp|light/i,'lamp',.3,.3,.5],
+  [/rug|carpet|mat\b/i,'rug',1.6,1.1,.01],[/plant|flower/i,'plant',.35,.35,.6],[/basket|hamper|laundry/i,'basket',.45,.45,.6],[/bin|trash/i,'bin',.3,.3,.4],[/suitcase|luggage/i,'suitcase',.45,.28,.7],
+  [/poster|print|picture|photo/i,'poster',.6,.02,.8],[/flag|banner|scarf/i,'flag',1.2,.02,.7],[/mirror/i,'mirror',.5,.02,1.2],[/art|painting|canvas/i,'art',.7,.02,.6],[/curtain/i,'curtain',1.2,.05,2],[/table/i,'table',.8,.5,.5],
+  [/cabinet|cupboard|storage|drawer|box/i,'cabinet',.6,.45,.7]];
+const guessRoom=r=>{const W=3.6,D=4.2,cols=(r.style?.palette||[]).map(c=>c.hex);const items=[],used=new Set();let n=0,fl=0;
+  const slots={bed:[[W-.6,1.1,0]],desk:[[1,.4,180]],chair:[[1,1.05,180]],sofa:[[.5,2.4,90]],wardrobe:[[W-.35,3.4,270]],dresser:[[W-.3,2.4,270]]};
+  const wall=[[.3,1.6,90],[.3,3.3,90],[W-.3,2.9,270],[2.3,.3,0],[2.6,D-.3,180],[1.8,D-.3,180],[.3,2.6,90],[W-.3,3.6,270]];
+  (r.seen||[]).forEach(name=>{const g=GUESS.find(x=>x[0].test(name));if(!g)return;const[,type,w,d,h]=g;if(used.has(type)&&['bed','desk','sofa','rug'].includes(type))return;used.add(type);
+    const c=cols[n++%Math.max(1,cols.length)]||'#8a7f99';let x,z,rot=0,y=0;
+    if(slots[type]?.length){[x,z,rot]=slots[type].shift()}
+    else if(type==='monitor'||type==='lamp'&&used.has('desk')){x=1+(type==='lamp'?.5:0);z=.3;y=.75}
+    else if(type==='rug'){x=W/2;z=D/2+.3}
+    else if(WALLTYPES.includes(type)){x=[1.8,W,0][fl%3]||W/2;z=[0,1.8,2][fl++%3];y=1.3}
+    else{const s=wall.shift();if(!s)return;[x,z,rot]=s}
+    items.push({name:String(name).slice(0,40),type,x,z,y,w,d,h,rot,color:c})});
+  if(!items.some(i=>i.type==='bed'))items.push({name:'Bed',type:'bed',x:W-.6,z:1.1,y:0,w:1,d:2,h:.55,rot:0,color:cols[0]||'#2f3b66'});
+  return cleanRoom({w:W,d:D,h:2.5,wall:'#d9d3e3',floor:'#9a7b5f',door:{wall:'s',at:.3},windows:[{wall:'n',at:.5,w:1.3}],items,guess:true})};
+// ask Claude for JSON; tolerant of code fences, extra text and answers cut short
+const parseJSON=t=>{t=String(t||'').replace(/```(json)?/g,'');const i=t.indexOf('{');if(i<0)throw {message:'no json'};t=t.slice(i);
+  try{return JSON.parse(t.slice(0,t.lastIndexOf('}')+1))}catch(e){}
+  // cut short: close what is open after the last complete object
+  for(let j=t.lastIndexOf('}');j>0;j=t.lastIndexOf('}',j-1)){let u=t.slice(0,j+1),st=[];let q=false,es=false;
+    for(const ch of u){if(es){es=false;continue}if(ch==='\\'){es=true;continue}if(ch==='"'){q=!q;continue}if(q)continue;if(ch==='{'||ch==='[')st.push(ch);else if(ch==='}'||ch===']')st.pop()}
+    if(q)continue;try{return JSON.parse(u+st.reverse().map(c=>c==='{'?'}':']').join(''))}catch(e){}}
+  throw {message:'bad json'}};
+const ask=async(text,images)=>{const o={modelTier:'default'};if(images)o.images=images.slice(0,MAXIMG);const r=await SAMPLE(text,o);return parseJSON(r.text)};
+const waitClaude=async()=>{for(let i=0;i<20&&!SAMPLE;i++)await new Promise(r=>setTimeout(r,500));return SAMPLE};
+const buildLayout=async force=>{const r=S.res;if(!r||(r.room&&!force)||r.example||!shots.length||!SAMPLE)return;const msg=$('r3dMsg');msg.hidden=false;msg.textContent='Building your 3D room from your photos… about 20 seconds.';$('rebuild').hidden=true;
+  let err=null;
+  for(const imgs of[shots,shots.slice(0,2)]){try{const raw=await ask(layoutPrompt(),imgs),room=fromCompact(raw);if(room&&room.items.length){if(S.res!==r)return;r.room=room;r.picks.forEach(p=>{p.place=null;p.ok=false;p.auto=false});
+      if(Array.isArray(raw.picks))raw.picks.forEach(a=>{const p=Array.isArray(a)&&r.picks[Math.round(+a[0])];if(p&&TYPES.includes(a[1])){p.place={name:p.name,type:a[1],x:a[2],z:a[3],y:a[4],w:a[5],d:a[6],h:a[7],rot:a[8],color:a[9]};p.auto=false}});r.roomGuess=false;msg.hidden=true;drawRes();return}}
+    catch(e){err=e;if(e&&e.code==='not_granted')break;if(e&&e.code==='rate_limited'){msg.textContent='Claude is busy. Trying the 3D room again in 20 seconds…';await new Promise(t=>setTimeout(t,20000))}}}
+  if(S.res!==r)return;
+  // fall back to a quick layout so there is still a room to walk in
+  r.picks.forEach(p=>{if(p.auto||!p.ok){p.place=null;p.ok=false}});r.room=guessRoom(r);r.roomGuess=true;drawRes();
+  msg.textContent='Claude could not map your room exactly'+(err?' ('+String(err.code||err.message||'').slice(0,30)+')':'')+', so this is a quick layout of what it saw. Tap Rebuild to try again.';$('rebuild').hidden=false};
+const scan=async more=>{if(busy||!shots.length)return;const m=$('msg');
+  if(!SAMPLE){m.hidden=false;m.textContent='Connecting to Claude…';await waitClaude()}
+  if(!SAMPLE&&!window.claude){m.textContent='Room scanning is coming soon on this site. Tap See an example to explore a scanned room in 3D.';return}
+  if(!SAMPLE){m.textContent='Claude is not connected on this page. Open it in the Claude app or on claude.ai while signed in, and tap Allow if it asks. You can still tap See an example.';return}
+  busy=true;$('scan').disabled=true;$('more').disabled=true;
+  m.hidden=false;m.textContent=more?'Finding more picks…':'Looking around your room… this takes about 20 to 40 seconds.';
+  try{let r=null,err=null;
+    // try with every photo, then once more with the first three if that fails
+    for(const imgs of[shots,shots.slice(0,3)]){try{r=clean(await ask(prompt(more),imgs));if(r&&r.picks.length)break}catch(e){err=e;if(e&&(e.code==='rate_limited'||e.code==='not_granted'))throw e}
+      if(imgs.length>3)m.textContent='Taking another look…'}
+    if(!r||!r.picks.length)throw err||{message:'empty'};
+    if(more&&S.res){const have=new Set(S.res.picks.map(p=>p.name.toLowerCase()));S.res.picks.push(...r.picks.filter(p=>!have.has(p.name.toLowerCase())))}
+    else{S.res=r;S.saved=[];S.filter='all'}
+    m.hidden=true;drawRes();if(!more){$('res').scrollIntoView({behavior:'smooth',block:'start'});buildLayout()}}
+  catch(e){const c=e&&e.code;m.textContent=c==='not_granted'?'Scanning needs permission to ask Claude. Allow it when asked, then try again.':c==='rate_limited'?'Too many scans just now. Please wait a minute and try again.':'Claude could not read the photos this time ('+String(e&&(e.code||e.message)||'unknown').slice(0,40)+'). Tap Scan my room to try again, or use 2 or 3 clear photos.';
+    if(c==='not_granted')SAMPLE=null}
+  busy=false;$('more').disabled=false;drawThumbs()};
+$('scan').addEventListener('click',()=>scan(false));
+$('more').addEventListener('click',()=>scan(true));
+
+// ---- example ----
+const EXAMPLE={example:true,style:{name:'Cozy gamer hangout',summary:'You have a gaming corner with RGB glow, a soft blue loveseat and fan gear on the walls. It feels lived-in and fun; it just needs warmer light and a bit more order.',
+  palette:[{name:'Midnight navy',hex:'#1f2a4a'},{name:'Grape',hex:'#6b3fa0'},{name:'Club red',hex:'#c8102e'},{name:'Blush',hex:'#f4b6c2'},{name:'Brass',hex:'#b08d3c'}]},
+  seen:['Gaming PC with RGB','Monitor and desk','Leather desk chair','Blue loveseat','Football flag','Plush toys','Bookshelf','Desk plant','Laundry basket','LED strip lights','Suitcase'],
+  gaps:['Warm light for evenings','Cable mess at the desk','Nowhere to put a drink by the sofa','Bare wall above the bed'],
+  room:{w:3.6,d:4.2,h:2.5,wall:'#e6e1ea',floor:'#a7896b',door:{wall:'s',at:.3},windows:[{wall:'n',at:.55,w:1.4}],items:[
+   {name:'Desk',type:'desk',x:1.1,z:.4,w:1.4,d:.65,h:.75,color:'#2b2b2b'},{name:'Monitor',type:'monitor',x:1,z:.25,y:.75,w:.62,d:.2,h:.45,color:'#111111'},
+   {name:'Gaming PC',type:'pc',x:1.95,z:.35,w:.25,d:.5,h:.5,y:0,color:'#7a3cff'},{name:'Desk chair',type:'chair',x:1,z:1.05,w:.6,d:.6,h:1.15,rot:180,color:'#3b2a22'},
+   {name:'Desk plant',type:'plant',x:1.6,z:.3,y:.75,w:.2,d:.2,h:.35,color:'#3f8a4a'},{name:'Bed',type:'bed',x:3,z:1.1,w:1,d:2,h:.55,color:'#2f3b66'},
+   {name:'Blue loveseat',type:'sofa',x:.5,z:2.3,w:1.5,d:.85,h:.85,rot:90,color:'#3f62b0'},{name:'Suitcase',type:'suitcase',x:1.9,z:2.3,w:.45,d:.28,h:.7,color:'#3e8b57'},
+   {name:'Rug',type:'rug',x:1.8,z:2.8,w:1.6,d:1.1,h:.01,color:'#f2c94c'},{name:'Bookshelf',type:'bookcase',x:.2,z:3.7,w:.8,d:.3,h:1.2,rot:90,color:'#c9b49a'},
+   {name:'Laundry basket',type:'basket',x:2.2,z:3.9,w:.45,d:.45,h:.6,color:'#d8d0c4'},{name:'Wardrobe',type:'wardrobe',x:3.25,z:3.6,w:.9,d:.6,h:2.1,rot:270,color:'#b9a48a'},
+   {name:'Football flag',type:'flag',x:2.9,z:0,y:1.5,w:1.2,d:.01,h:.7,color:'#c8102e'},{name:'Lamp',type:'lamp',x:3.5,z:.25,y:0,w:.3,d:.3,h:.6,color:'#f4b6c2'}]},
+  picks:[
+   {name:'Smart RGB floor lamp',why:'Matches your PC glow and replaces harsh overhead light',category:'Lighting',price:45,priority:'must',query:'RGB corner floor lamp smart'},
+   {name:'Under-desk cable tray',why:'Hides the cable tangle under your desk without drilling',category:'Desk',price:22,priority:'must',query:'under desk cable management tray no drill'},
+   {name:'Clamp-on sofa arm table',why:'Gives the loveseat a spot for drinks and a controller',category:'Comfort',price:20,priority:'must',query:'sofa arm tray table clip on'},
+   {name:'Large extended mouse pad',why:'Ties the desk together in your navy and purple',category:'Gaming',price:18,priority:'nice',query:'extended desk mat navy purple'},
+   {name:'Floating display shelf',why:'Shows off your plush collection at eye level',category:'Decor',price:28,priority:'nice',query:'acrylic floating display shelf adhesive'},
+   {name:'Monitor light bar',why:'Lights your keyboard without glare on the screen',category:'Desk',price:39,priority:'nice',query:'monitor light bar'},
+   {name:'Chunky knit throw',why:'Adds texture and colour to the blue loveseat',category:'Comfort',price:30,priority:'nice',query:'chunky knit throw blanket blush'},
+   {name:'Framed football print set',why:'Keeps the fan theme but looks more grown-up than flags',category:'Decor',price:35,priority:'nice',query:'football stadium print set framed'},
+   {name:'Ergonomic gaming chair',why:'Better support for long sessions, sized for tall people',category:'Gaming',price:220,priority:'splurge',query:'ergonomic gaming chair tall'},
+   {name:'Wireless charging desk lamp',why:'One gadget for light and phone charging on a small desk',category:'Lighting',price:32,priority:'nice',query:'desk lamp wireless charger'}]};
+$('demo').addEventListener('click',()=>{S.res=clean(EXAMPLE);S.saved=[];S.filter='all';drawRes();$('res').scrollIntoView({behavior:'smooth',block:'start'})});
+
+
+// ---- 3D room: built from the layout Claude estimates; 3D, top and walk-in views; recommended picks placed and labelled ----
+const V={joy:{x:0,y:0},blk:[],edit:false,mode:'orbit',yaw:0,pitch:0,mv:{},dirty:true,walls:[],tall:68,night:false,hideCat:new Set(),ownLabels:false};
+try{V.tall=+localStorage.getItem('rs-tall')||68}catch(e){V.tall=68}
+$('tall').innerHTML=Array.from({length:23},(_,i)=>58+i).map(n=>`<option value="${n}"${n===V.tall?' selected':''}>${Math.floor(n/12)}'${n%12}"</option>`).join('');
+const eye=()=>V.tall*.0254*.936,seat=()=>.45+V.tall*.0254*.44;
+const CATC={Lighting:'#ffcc00',Bedding:'#ff7ab5',Storage:'#5aa9ff',Decor:'#ff2e88',Desk:'#9dff00',Gaming:'#b46bff',Comfort:'#ff8c3a',Plants:'#3ddc84',Organisation:'#4fd1c5',Tech:'#00e5ff',Other:'#d0d0d0'};
+const catColor=c=>CATC[c]||CATC.Other;
+let T3=null;
+const addScript=src=>new Promise((ok,no)=>{const a=document.createElement('script');a.src=src;a.onload=ok;a.onerror=no;document.head.appendChild(a)});
+const load3=()=>T3||(T3=addScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').then(()=>addScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js')));
+const mats={};
+const mat=(c,glow,o={})=>{const k=c+'|'+(glow||'')+'|'+(o.r??'')+'|'+(o.m??'');if(mats[k])return mats[k];
+  const col=new THREE.Color(c).convertSRGBToLinear();
+  return mats[k]=new THREE.MeshStandardMaterial({color:col,roughness:o.r??.75,metalness:o.m??.02,emissive:glow?col:new THREE.Color(0),emissiveIntensity:glow?(+glow||.6):0})};
+const shade=(c,f)=>{const n=parseInt(c.slice(1),16),ch=s=>Math.max(0,Math.min(255,Math.round(((n>>s)&255)*f)));return '#'+[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')};
+const shadowy=m=>{m.castShadow=true;m.receiveShadow=true;return m};
+const box=(g,w,h,d,x,y,z,c,glow,o)=>{const m=shadowy(new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),mat(c,glow,o)));m.position.set(x,y+h/2,z);g.add(m);return m};
+const cyl=(g,r1,r2,h,x,y,z,c,glow,o)=>{const m=shadowy(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),mat(c,glow,o)));m.position.set(x,y+h/2,z);g.add(m);return m};
+const ball=(g,r,x,y,z,c,sy,o)=>{const m=shadowy(new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat(c,null,o)));m.position.set(x,y,z);m.scale.y=sy||1;g.add(m);return m};
+const WALLTYPES=['poster','flag','art','mirror','curtain'];
+const BOOKS=['#c8102e','#2f6fd6','#f2c94c','#3e8b57','#6b3fa0','#e8e2d0','#222222'];
+const SHAPES={
+  bed:(g,w,h,d,c)=>{for(const sx of[-1,1])for(const sz of[-1,1])box(g,.06,.12,.06,sx*(w/2-.05),0,sz*(d/2-.05),'#3a2a20');
+    box(g,w,.18,d,0,.12,0,shade(c,.55));box(g,w-.04,.2,d-.06,0,.3,.01,'#f3f0f5',null,{r:.95});
+    box(g,w+.02,.08,d*.66,0,.47,d*.17,c,null,{r:.95});box(g,w+.03,.2,.05,0,.33,d/2-.02+.0,c,null,{r:.95});box(g,w-.02,.035,.25,0,.55,-d*.16,shade(c,1.25),null,{r:.95});
+    box(g,w*.42,.11,.3,-w*.22,.5,-d/2+.22,'#ffffff',null,{r:1});box(g,w*.42,.11,.3,w*.22,.5,-d/2+.22,'#f2eef6',null,{r:1});
+    box(g,w,Math.max(h,.95),.06,0,0,-d/2+.03,shade(c,.45))},
+  desk:(g,w,h,d,c)=>{box(g,w,.035,d,0,h-.035,0,c,null,{r:.5});for(const sx of[-1,1])box(g,.04,h-.035,d-.06,sx*(w/2-.03),0,0,shade(c,.8));
+    box(g,w*.32,.14,d-.08,w*.3,h-.18,0,shade(c,.9));box(g,.1,.015,.015,w*.3,h-.11,d/2-.03,'#bbbbbb',null,{m:.8,r:.3})},
+  table:(g,w,h,d,c)=>{box(g,w,.035,d,0,h-.035,0,c,null,{r:.5});for(const sx of[-1,1])for(const sz of[-1,1])box(g,.045,h-.035,.045,sx*(w/2-.05),0,sz*(d/2-.05),shade(c,.8))},
+  chair:(g,w,h,d,c)=>{box(g,w*.85,.08,d*.8,0,.44,.02,c,null,{r:.9});box(g,w*.8,Math.max(.3,h-.58),.07,0,.58,-d/2+.08,c,null,{r:.9});box(g,w*.2,.12,.03,0,.5,-d/2+.08,'#222222');
+    for(const sx of[-1,1]){box(g,.04,.2,.04,sx*w*.42,.44,0,'#222222');box(g,.06,.03,d*.45,sx*w*.42,.62,.02,'#222222')}
+    cyl(g,.03,.03,.36,0,.07,0,'#888888',null,{m:.7,r:.3});for(let i=0;i<5;i++){const a=i*Math.PI*2/5,l=w*.36;const m=box(g,l,.03,.04,Math.cos(a)*l/2,.05,Math.sin(a)*l/2,'#222222');m.rotation.y=-a;ball(g,.025,Math.cos(a)*l,.025,Math.sin(a)*l,'#111111')}},
+  sofa:(g,w,h,d,c)=>{box(g,w,.12,d,0,.06,0,shade(c,.6));box(g,w,.26,d,0,.12,0,shade(c,.85));box(g,w,Math.max(.25,h-.38),.22,0,.38,-d/2+.11,c,null,{r:.95});
+    for(const sx of[-1,1])box(g,.17,.24,d,sx*(w/2-.085),.38,0,c,null,{r:.95});
+    const cw=(w-.34)/2;for(const sx of[-1,1]){box(g,cw-.02,.1,d-.26,sx*cw/2,.38,.08,shade(c,1.12),null,{r:1});box(g,cw-.04,Math.max(.2,h-.55),.12,sx*cw/2,.48,-d/2+.27,shade(c,1.05),null,{r:1})}
+    box(g,.34,.3,.1,w/2-.35,.48,-d/2+.36,'#f2eef6',null,{r:1}).rotation.z=.15},
+  beanbag:(g,w,h,d,c)=>{ball(g,Math.max(w,d)/2,0,h*.42,0,c,h/Math.max(w,d)*1.05,{r:1});ball(g,Math.max(w,d)*.3,0,h*.75,-d*.22,shade(c,1.1),.8,{r:1})},
+  shelf:(g,w,h,d,c)=>{for(const sx of[-1,1])box(g,.025,h,d,sx*(w/2-.012),0,0,c);box(g,w,h,.015,0,0,-d/2+.008,shade(c,.85));const n=Math.max(2,Math.round(h/.35));
+    for(let i=0;i<=n;i++){const y=i*(h-.025)/n;box(g,w,.025,d,0,y,0,c);
+      if(i<n){let x=-w/2+.04;for(let k=0;x<w/2-.08&&k<14;k++){const bw=.025+((i*7+k*3)%4)*.01,bh=Math.min(h/n-.05,.16+((i+k)%3)*.035);
+        if((i+k)%5===4){box(g,.1,.09,.1,x+.05,y+.025,0,BOOKS[(i*3+k)%7]);x+=.14;continue}
+        box(g,bw,bh,d*.72,x+bw/2,y+.025,0,BOOKS[(i+k*2)%7],null,{r:.9});x+=bw+.004}}}},
+  cabinet:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c);const n=Math.max(1,Math.round(h/.3));for(let i=0;i<n;i++){box(g,w*.92,h/n-.03,.008,0,i*h/n+.015,d/2+.004,shade(c,1.08));box(g,w*.2,.015,.02,0,(i+.6)*h/n,d/2+.015,'#c9c9c9',null,{m:.8,r:.3})}},
+  wardrobe:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c);box(g,.006,h*.94,.006,0,h*.03,d/2+.003,shade(c,.55));for(const sx of[-1,1])box(g,.02,.22,.025,sx*.05,h*.48,d/2+.013,'#cfcfcf',null,{m:.8,r:.3});box(g,w,.06,d,0,h-.06,0,shade(c,.85))},
+  lamp:(g,w,h,d,c)=>{cyl(g,.07,.09,.03,0,0,0,'#2a2a2a',null,{m:.6,r:.4});cyl(g,.012,.012,h*.68,0,.03,0,'#2a2a2a',null,{m:.6,r:.4});cyl(g,w*.3,w*.48,h*.3,0,h*.68,0,c,'.5',{r:1});ball(g,.04,0,h*.76,0,'#fff3d6').material=mat('#fff3d6','2')},
+  rug:(g,w,h,d,c)=>{box(g,w,.012,d,0,0,0,c,null,{r:1});box(g,w*.8,.013,d*.75,0,0,0,shade(c,1.18),null,{r:1})},
+  plant:(g,w,h,d,c)=>{const r=Math.min(w,d)/2;cyl(g,r*.8,r*.6,h*.32,0,0,0,'#b5653a',null,{r:.9});cyl(g,r*.75,r*.75,.02,0,h*.3,0,'#3b2a1d');
+    const L=Math.max(w,d)*.36;[[0,0,0],[.5,.2,.3],[-.45,.25,-.2],[.15,.55,-.4],[-.2,.6,.35],[.35,.85,0]].forEach(([a,b,cc],i)=>ball(g,L*(1-i*.07),a*L,h*.32+L*.7+b*L,cc*L,shade(c,.8+i*.08),1.1,{r:.8}))},
+  monitor:(g,w,h,d,c)=>{cyl(g,.09,.1,.015,0,0,0,'#1a1a1a');box(g,.04,h*.3,.04,0,0,-.03,'#1a1a1a');box(g,w,h*.75,.03,0,h*.25,0,'#0f0f14',null,{r:.3});box(g,w*.95,h*.69,.004,0,h*.28,.017,'#4f78ff','1.2')},
+  tv:(g,w,h,d,c)=>{for(const sx of[-1,1])box(g,.05,.08,.18,sx*w*.35,0,0,'#1a1a1a');box(g,w,h*.9,.04,0,h*.1,0,'#0f0f14',null,{r:.3});box(g,w*.96,h*.84,.004,0,h*.13,.022,'#3a5cff','1')},
+  pc:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,'#141419',null,{r:.4});box(g,.006,h*.86,d*.86,w/2+.003,h*.07,0,'#202030',null,{r:.1,m:.3});
+    [h*.25,h*.5,h*.75].forEach(y=>cyl(g,.05,.05,.004,w/2+.006,y-.002,0,c,'1.5').rotation.z=Math.PI/2)},
+  bin:(g,w,h,d,c)=>cyl(g,Math.min(w,d)/2,Math.min(w,d)/2*.85,h,0,0,0,c),
+  basket:(g,w,h,d,c)=>{cyl(g,Math.min(w,d)/2,Math.min(w,d)/2*.88,h,0,0,0,c,null,{r:1});ball(g,Math.min(w,d)*.35,0,h,0,'#8fa3c9',.5,{r:1})},
+  suitcase:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c,null,{r:.4});box(g,w*.3,.06,.03,0,h,0,'#222222');for(const sx of[-1,1])cyl(g,.025,.025,.03,sx*w*.38,-.0,d*.3,'#111111')},
+  strip:(g,w,h,d,c)=>{box(g,w,.012,.012,0,0,0,c,'2')},
+  throw:(g,w,h,d,c)=>{box(g,w,.03,d,0,0,0,c,null,{r:1})},
+  small:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c,null,{r:.6})},
+  flat:(g,w,h,d,c,t)=>{if(t==='curtain'){for(let i=0;i<6;i++)box(g,w/6,h,.03,-w/2+w/12+i*w/6,0,(i%2)*.02,c,null,{r:1});return}
+    box(g,w,h,.02,0,0,0,t==='flag'?c:'#1a1a1a');if(t==='art'||t==='poster'){box(g,w*.88,h*.88,.004,0,h*.06,.012,c);box(g,w*.5,h*.3,.004,-w*.1,h*.4,.015,shade(c,1.4))}
+    if(t==='flag'){box(g,w,h*.25,.003,0,h*.37,.012,'#ffffff')}
+    if(t==='mirror')box(g,w*.9,h*.92,.004,0,h*.04,.012,'#cfe3ee','.12',{m:.9,r:.05})}};
+SHAPES.bookcase=SHAPES.shelf;SHAPES.dresser=SHAPES.cabinet;SHAPES.nightstand=SHAPES.cabinet;SHAPES.fridge=SHAPES.wardrobe;SHAPES.box=SHAPES.small;
+SHAPES.floorlamp=(g,w,h,d,c)=>SHAPES.lamp(g,w,h,d,c);
+const wallSnap=(it,W,D)=>{let {x,z,y,rot}=it;const dist={n:z,s:D-z,w:x,e:W-x},wall=Object.keys(dist).sort((a,b)=>dist[a]-dist[b])[0];
+  ({n:()=>{z=.03;rot=0},s:()=>{z=D-.03;rot=180},w:()=>{x=.03;rot=90},e:()=>{x=W-.03;rot=270}})[wall]();if(!y&&it.type!=='mirror'&&it.type!=='curtain')y=1.25;return {x,z,y,rot}};
+const makeItem=(it,W,D,pick)=>{const g=new THREE.Group();let {x,z,y,rot}=it;
+  if(WALLTYPES.includes(it.type)){({x,z,y,rot}=wallSnap(it,W,D));SHAPES.flat(g,it.w,it.h,.02,it.color,it.type)}
+  else if(SHAPES[it.type])SHAPES[it.type](g,it.w,it.h,it.d,it.color,it.type);else box(g,it.w,it.h,it.d,0,0,0,it.color);
+  g.position.set(x,y,z);g.rotation.y=rot*Math.PI/180;g.userData={name:it.name,it,pick,src:it.src||it};
+  if(pick&&!WALLTYPES.includes(it.type)&&it.type!=='strip'&&it.type!=='throw'&&y<.05){const r=Math.max(it.w,it.d)*.62+.04;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(r,r+.035,40),new THREE.MeshBasicMaterial({color:catColor(pick.category),side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.012,0);g.add(ring)}
+  g.userData.top=new THREE.Vector3(x,y+(it.type==='rug'?.05:it.type==='strip'?.05:it.h)+.08,z);
+  if(WALLTYPES.includes(it.type))g.userData.top.set(x+(rot===90?.1:rot===270?-.1:0),y+it.h+.06,z+(rot===0?.1:rot===180?-.1:0));
+  return g};
+// ---- where the recommended products go in the room ----
+const PICKTYPE=[[/led strip|light strip|strip light/i,'strip'],[/floor lamp|torchiere|arc lamp/i,'floorlamp'],[/lamp|light|lantern|neon|sconce/i,'lamp'],[/rug|carpet/i,'rug'],[/curtain|drape/i,'curtain'],[/mirror/i,'mirror'],
+  [/poster|print|frame|art|canvas|tapestry|neon sign|wall decal|sticker/i,'art'],[/flag|banner|pennant/i,'flag'],[/plant|succulent|pothos|fern|vine/i,'plant'],[/bean ?bag/i,'beanbag'],[/chair|stool|seat/i,'chair'],
+  [/ottoman|pouf|floor cushion/i,'beanbag'],[/bookshel|bookcase|shelving unit|cube storage|cube organi/i,'bookcase'],[/shelf|shelves|ledge/i,'shelf'],[/hamper|basket|bin|caddy/i,'basket'],
+  [/drawer|cabinet|dresser|nightstand|bedside/i,'nightstand'],[/table|tray/i,'table'],[/monitor|screen/i,'monitor'],[/tv|television|projector/i,'small'],
+  [/throw|blanket|duvet|comforter|sheet|bedding|pillow|cushion|quilt|mattress topper/i,'throw'],[/headphone|keyboard|mouse|pad|mat|speaker|charger|stand|organi[sz]er|lamp|clock|diffuser|humidifier/i,'small']];
+const CATTYPE={Lighting:'lamp',Bedding:'throw',Storage:'basket',Organisation:'small',Decor:'art',Desk:'small',Gaming:'small',Comfort:'beanbag',Plants:'plant',Tech:'small',Other:'small'};
+const SIZES={strip:[1.6,.02,.02],floorlamp:[.35,.35,1.6],lamp:[.25,.25,.45],rug:[1.6,1.1,.01],curtain:[1.2,.06,2],mirror:[.45,.02,1.3],art:[.6,.02,.8],flag:[1.1,.02,.65],plant:[.4,.4,.8],beanbag:[.85,.85,.6],chair:[.6,.6,1],
+  bookcase:[.8,.3,1.2],shelf:[.6,.2,.25],basket:[.42,.42,.5],nightstand:[.45,.4,.55],table:[.5,.5,.5],monitor:[.6,.2,.45],small:[.3,.2,.15],throw:[.9,.6,.03]};
+const ONTOP=['small','monitor'];
+const footprint=it=>{const s=Math.abs(Math.round(it.rot/90))%2===1;return {x:it.x,z:it.z,hw:(s?it.d:it.w)/2,hd:(s?it.w:it.d)/2}};
+const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanItem({...p.place,name:p.name},R.w,R.d);p.ok=true}});const W=R.w,D=R.d,occ=R.items.concat(picks.filter(p=>p.place).map(p=>p.place)).filter(i=>!WALLTYPES.includes(i.type)&&i.type!=='rug'&&i.type!=='throw'&&i.y<.05).map(footprint);
+  const doorP={s:[R.door.at*W,D],n:[R.door.at*W,0],w:[0,R.door.at*D],e:[W,R.door.at*D]}[R.door.wall];occ.push({x:doorP[0],z:doorP[1],hw:.6,hd:.6});
+  const desk=R.items.find(i=>i.type==='desk'||i.type==='table'),bed=R.items.find(i=>i.type==='bed');let wallN=0,deskN=0,bedN=0;
+  const free=(x,z,hw,hd)=>x-hw>.05&&x+hw<W-.05&&z-hd>.05&&z+hd<D-.05&&occ.every(o=>Math.abs(o.x-x)>o.hw+hw+.05||Math.abs(o.z-z)>o.hd+hd+.05);
+  picks.forEach(p=>{if(p.place)return;let type=(PICKTYPE.find(([r])=>r.test(p.name))||[])[1]||CATTYPE[p.category]||'small';
+    const [w,d,h]=SIZES[type]||SIZES.small,c=(p.color||null)||shade(catColor(p.category),.85);let it={name:p.name,type,w,d,h,x:W/2,z:D/2,y:0,rot:0,color:c};
+    if(type==='strip'){it={...it,x:W/2,z:.04,y:R.h-.08,w:W*.9,rot:0}}
+    else if(type==='throw'&&bed){it={...it,x:bed.x,z:bed.z+(bedN++)*.15,y:.52,w:bed.w*.95,d:bed.d*.4,rot:bed.rot}}
+    else if(WALLTYPES.includes(type)){const spots=[[W*.3,0],[W*.7,0],[0,D*.4],[W,D*.4],[0,D*.7],[W,D*.7],[W*.5,D]];const sp=spots[wallN++%spots.length];it={...it,x:sp[0],z:sp[1],y:type==='curtain'?.2:1.3}}
+    else if(ONTOP.includes(type)&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1;const off=(deskN++-1.5)*.28;it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h,rot:desk.rot+180}}
+    else if(type==='lamp'&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1,off=(desk.w/2-.15)*(deskN++%2?1:-1);it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h}}
+    else if(type==='rug'){it={...it,x:W/2,z:D/2+.2}}
+    else{let best=null;for(let z=.3;z<D;z+=.15)for(let x=.3;x<W;x+=.15){const hw=w/2,hd=d/2;if(!free(x,z,hw,hd))continue;
+        const wd=Math.min(x,W-x,z,D-z),sc=wd+Math.abs(x-W/2)*.05;if(!best||sc<best[0])best=[sc,x,z]}
+      if(best){const [,x,z]=best;const ws={n:z,s:D-z,w:x,e:W-x},near=Object.keys(ws).sort((a,b)=>ws[a]-ws[b])[0];it={...it,x,z,rot:{n:0,s:180,w:90,e:270}[near]}}
+      else{it={...it,x:W/2,z:D/2}}
+      occ.push(footprint(it))}
+    p.place=cleanItem(it,W,D);p.auto=true;p.ok=true})};
+// ---- the 3D view ----
+const init3=()=>{if(V.r)return;const st=$('stage');
+  V.r=new THREE.WebGLRenderer({antialias:true});V.r.setPixelRatio(Math.min(2,devicePixelRatio));
+  V.r.outputEncoding=THREE.sRGBEncoding;V.r.toneMapping=THREE.ACESFilmicToneMapping;V.r.toneMappingExposure=1.05;V.r.physicallyCorrectLights=false;
+  V.r.shadowMap.enabled=true;V.r.shadowMap.type=THREE.PCFSoftShadowMap;st.prepend(V.r.domElement);
+  V.scene=new THREE.Scene();V.scene.background=new THREE.Color('#0b0b0c');
+  V.cam=new THREE.PerspectiveCamera(45,1,.02,100);V.cam.rotation.order='YXZ';
+  V.ctl=new THREE.OrbitControls(V.cam,V.r.domElement);V.ctl.maxPolarAngle=Math.PI*.49;V.ctl.addEventListener('change',()=>V.dirty=true);
+  const size=()=>{const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;V.r.setSize(w,h,false);V.cam.aspect=w/h;V.cam.updateProjectionMatrix();V.dirty=true};
+  const ro3=new ResizeObserver(size);ro3.observe(st);size();
+  let down=null;
+  V.r.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,V.yaw,V.pitch,e.pointerId];$('hint3d').hidden=true});
+  addEventListener('pointermove',e=>{if(V.mode!=='walk'||!down||e.pointerId!==down[4])return;const k=2.4/st.clientWidth;V.yaw=down[2]+(e.clientX-down[0])*k*1.4;V.pitch=Math.max(-1.3,Math.min(1.2,down[3]+(e.clientY-down[1])*k*1.4));V.dirty=true});
+  addEventListener('pointerup',e=>{if(down&&e.pointerId!==down[4])return;if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&e.target===V.r.domElement)tap(e);down=null});
+  const KEYS={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r'};
+  addEventListener('keydown',e=>{if(V.mode==='walk'&&KEYS[e.code]&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)){V.mv[KEYS[e.code]]=1;e.preventDefault()}});
+  addEventListener('keyup',e=>{if(KEYS[e.code])V.mv[KEYS[e.code]]=0});
+  $('pad').querySelectorAll('button').forEach(b=>{const k=b.dataset.m;b.addEventListener('pointerdown',e=>{e.preventDefault();V.mv[k]=1});['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,()=>V.mv[k]=0))});
+  let last=performance.now();const vis=new THREE.Vector3(),tmp=new THREE.Vector3();
+  const loop=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const R=V.room;
+    if(R&&V.mode==='walk'){const f=(V.mv.f|0)-(V.mv.b|0)-V.joy.y,sx=(V.mv.r|0)-(V.mv.l|0)+V.joy.x;
+      if(Math.abs(f)>.05||Math.abs(sx)>.05){const sy=Math.sin(V.yaw),cy=Math.cos(V.yaw),sp=1.3*dt,p=V.cam.position;
+        // slide along furniture instead of walking through it
+        const nx=Math.max(.2,Math.min(R.w-.2,p.x+(-sy*f+cy*sx)*sp)),nz=Math.max(.2,Math.min(R.d-.2,p.z+(-cy*f-sy*sx)*sp)),stuck=blocked(p.x,p.z);
+        if(stuck||!blocked(nx,p.z))p.x=nx;if(stuck||!blocked(p.x,nz))p.z=nz;if(p.y<eye())p.y=Math.min(eye(),p.y+dt*2);
+        markSpot(-1);V.dirty=true}
+      V.cam.rotation.set(V.pitch,V.yaw,0,'YXZ')}
+    if(V.dirty&&R){V.dirty=false;
+      if(V.mode!=='walk'){V.cam.getWorldDirection(vis);V.walls.forEach(w=>{const fade=V.mode==='top'?false:(w.n[0]*vis.x+w.n[1]*vis.z)<-.25;
+        w.m.material.opacity=fade?.06:1;w.m.material.depthWrite=!fade;w.extras.forEach(x=>x.visible=!fade)})}
+      else V.walls.forEach(w=>{w.m.material.opacity=1;w.m.material.depthWrite=true;w.extras.forEach(x=>x.visible=true)});
+      V.r.render(V.scene,V.cam);
+      // labels follow their item on screen
+      const w=$('stage').clientWidth,h=$('stage').clientHeight;
+      // nearest first; skip any label that would overlap one already shown (tap the item itself to see it)
+      const cp=V.cam.position,walk=V.mode==='walk',taken=[];
+      (V.labels||[]).map(L=>({L,dist:L.obj.userData.top.distanceTo(cp)})).sort((a,b)=>a.dist-b.dist).forEach(({L,dist})=>{const o=L.obj;
+        if(!o.visible||(!o.userData.pick&&!V.ownLabels)||(walk&&dist>3.6)){L.el.hidden=true;return}
+        tmp.copy(o.userData.top).project(V.cam);const sx=(tmp.x+1)/2*w,sy=(1-tmp.y)/2*h;
+        if(tmp.z>1||sx<0||sx>w||sy<(walk?96:28)||sy>h-8){L.el.hidden=true;return}
+        const lw=L.w||(L.w=Math.min(170,L.el.scrollWidth||120)),r=[sx-lw/2,sy-28,sx+lw/2,sy];
+        if(taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1])){L.el.hidden=true;return}
+        taken.push(r);L.el.hidden=false;L.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`})}
+    requestAnimationFrame(loop)};
+  loop()};
+const tap=e=>{if(V.edit)return;const rc=new THREE.Raycaster(),b=V.r.domElement.getBoundingClientRect();
+  rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},V.cam);
+  const hit=rc.intersectObjects((V.items||[]).filter(o=>o.visible),true).find(h=>{let o=h.object;while(o&&!o.userData?.it)o=o.parent;return o&&(h.obj=o)});
+  if(!hit){$('pinfo').hidden=true;return}
+  const u=hit.obj.userData;if(u.pick)openPick(u.pick);else showOwn(u.name)};
+const showOwn=n=>{const t=$('tapped');clearTimeout(V.tt);t.textContent='Your stuff: '+n;t.hidden=false;V.tt=setTimeout(()=>t.hidden=true,2400)};
+const openPick=p=>{const el=$('pinfo');el.innerHTML=`<button class="x" aria-label="Close">×</button><span class="pc" style="color:${catColor(p.category)}">■ ${esc(p.category)} · ${PRI[p.priority]}</span>
+  <b>${esc(p.name)}</b><span class="pp">${p.price?'≈'+cur()+p.price:''}</span><small>${esc(p.why)}</small><div class="buy">${links(p)}</div>
+  ${SAMPLE?`<div class="swap"><span>Swap for</span><button data-sw="cheaper">Cheaper</button><button data-sw="pricier">Pricier</button><button data-sw="different">Something else</button></div>`:''}`;el.hidden=false;V.open=p};
+$('pinfo').addEventListener('click',e=>{if(e.target.closest('.x')){$('pinfo').hidden=true;return}const b=e.target.closest('[data-sw]');if(b&&V.open)swapPick(V.open,b.dataset.sw,b)});
+// ask Claude for one alternative that takes the same spot in the room
+const swapPick=async(p,how,btn)=>{if(!SAMPLE||busy)return;busy=true;const sw=btn.parentElement;sw.querySelectorAll('button').forEach(x=>x.disabled=true);btn.textContent='Finding…';
+  const r=S.res,uk=S.region==='uk',want={cheaper:'clearly cheaper than it',pricier:'a premium upgrade, pricier than it',different:'a different kind of product that does the same job, around the same price'}[how];
+  try{const o=await ask(`Suggest ONE alternative to "${p.name}" (${p.category}, about ${cur()}${p.price}) for this person's room. Their style: ${r.style.name}. Things in the room: ${r.seen.join(', ')}.
+It must be ${want}, and fit in the same spot (${p.place?p.place.type:'same kind of item'}). Shopping in the ${uk?'UK, price in GBP':'US, price in USD'}. Not any of: ${r.picks.map(x=>x.name).join('; ')}.
+Reply with only JSON: {"name":max 40 chars,"why":one sentence why it suits this room max 120 chars,"price":number,"query":store search words}`);
+    if(!o||!o.name)throw {message:'empty'};
+    const old=p.name;p.name=String(o.name).slice(0,60);p.why=String(o.why||'').slice(0,160);p.price=Math.max(0,Math.round(+o.price||0));p.query=String(o.query||o.name).slice(0,90);
+    if(p.place)p.place.name=p.name;S.saved=S.saved.filter(n=>n!==old);busy=false;drawRes();openPick(p)}
+  catch(e){busy=false;btn.textContent=e&&e.code==='rate_limited'?'Busy, try soon':'Try again';sw.querySelectorAll('button').forEach(x=>x.disabled=false)}};
+const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night;
+  g.add(new THREE.HemisphereLight(n?'#5a6a9a':'#dfe8ff',n?'#1a1410':'#6a5a4a',n?.12:.45));
+  // daylight through the first window, casting shadows across the room
+  const win=R.windows[0];
+  if(win&&!n){const p={n:[win.at*W,-2],s:[win.at*W,D+2],w:[-2,win.at*D],e:[W+2,win.at*D]}[win.wall];
+    const sun=new THREE.DirectionalLight('#fff1dc',1.6);sun.position.set(p[0],H+1.8,p[1]);sun.target.position.set(W/2,0,D/2);g.add(sun,sun.target);
+    sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera,M=Math.max(W,D);sc.left=-M;sc.right=M;sc.top=M;sc.bottom=-M;sc.near=.5;sc.far=M*4;sun.shadow.bias=-.0006;sun.shadow.radius=4}
+  else if(!n){const sun=new THREE.DirectionalLight('#fff1dc',1);sun.position.set(W+2,H+3,-1);sun.target.position.set(W/2,0,D/2);g.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+    const sc=sun.shadow.camera,M=Math.max(W,D);sc.left=-M;sc.right=M;sc.top=M;sc.bottom=-M}
+  // ceiling light
+  const cl=new THREE.PointLight('#ffe7c4',n?.35:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
+  // lamps glow warm, stronger at night; the first one casts shadows
+  let k=0;const all=R.items.concat((S.res?.picks||[]).filter(shown).map(p=>p.place));
+  all.forEach(it=>{if(k>=4)return;if(it.type==='lamp'||it.type==='floorlamp'){const l=new THREE.PointLight('#ffc98a',n?1.4:.5,4.5,1.6);l.position.set(it.x,it.y+it.h*.78,it.z);
+      if(k===0&&n){l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.002}g.add(l);k++}
+    if(it.type==='strip'&&n){const l=new THREE.PointLight(it.color,.6,3,2);l.position.set(it.x,it.y-.1,it.z+.2);g.add(l);k++}});
+  V.scene.background=new THREE.Color(n?'#05050a':'#0b0b0c')};
+const floorTex=c=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
+  for(let i=0;i<8;i++){for(let j=0;j<3;j++){const off=(i%2)*170+j*341;x.fillStyle=shade(c,.9+((i*7+j*3)%5)*.04);x.fillRect(off%512,i*64+1,340,62);x.fillRect(off%512-512,i*64+1,340,62)}
+    x.fillStyle=shade(c,.7);x.fillRect(0,i*64,512,1.5)}
+  for(let k=0;k<900;k++){x.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*40,1)}
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
+const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{};V.room=R;
+  if(V.g){V.scene.remove(V.g);V.g.traverse(o=>{o.geometry?.dispose?.()})}const g=V.g=new THREE.Group();V.scene.add(g);V.walls=[];
+  const W=R.w,D=R.d,H=R.h,wallC=th.wall||R.wall,floorC=th.floor||R.floor;
+  const tex=floorTex(floorC);tex.repeat.set(W/1.6,D/1.6);
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(W,.02,D),new THREE.MeshStandardMaterial({map:tex,roughness:.6,metalness:0}));fl.position.set(W/2,-.01,D/2);fl.receiveShadow=true;g.add(fl);
+  const wm=()=>new THREE.MeshStandardMaterial({color:new THREE.Color(wallC).convertSRGBToLinear(),roughness:.95,transparent:true});
+  const mk=(w,x,z,n,ry)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,.06),wm());m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);const e={m,n,extras:[]};V.walls.push(e);return e};
+  const walls={n:mk(W+.12,W/2,-.03,[0,-1],0),s:mk(W+.12,W/2,D+.03,[0,1],0),w:mk(D,-.03,D/2,[-1,0],Math.PI/2),e:mk(D,W+.03,D/2,[1,0],Math.PI/2)};
+  const onWall=(wall,at,ww,hh,y,c,glow,depth,o)=>{const p={n:[at*W,.004+(depth||0)/2,0],s:[at*W,D-.004-(depth||0)/2,0],w:[.004+(depth||0)/2,at*D,Math.PI/2],e:[W-.004-(depth||0)/2,at*D,Math.PI/2]}[wall];
+    const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,Math.max(.01,depth||.01)),mat(c,glow,o));m.position.set(p[0],y+hh/2,p[1]);m.rotation.y=p[2];m.receiveShadow=true;g.add(m);walls[wall].extras.push(m);return m};
+  // skirting boards
+  [['n',.5,W],['s',.5,W],['w',.5,D],['e',.5,D]].forEach(([wl,at,len])=>onWall(wl,at,len,.09,0,'#f1eee9',null,.018));
+  // door with frame and handle
+  const dw=R.door.wall,da=R.door.at,len=(dw==='n'||dw==='s')?W:D;
+  onWall(dw,da,1.02,2.12,0,'#efebe4',null,.03);onWall(dw,da,.86,2.02,0,'#7a5a40',null,.045,{r:.6});
+  onWall(dw,Math.min(.99,da+.34/len),.1,.03,1.0,'#c9c9c9',null,.08,{m:.9,r:.25});
+  onWall(dw,Math.max(.01,da-.62/len),.08,.12,1.2,'#f4f4f4',null,.02);
+  // windows with frame, panes and sill
+  R.windows.forEach(o=>{const L=(o.wall==='n'||o.wall==='s')?W:D;onWall(o.wall,o.at,o.w+.1,1.27,.84,'#f4f2ee',null,.03);
+    onWall(o.wall,o.at,o.w,1.15,.9,V.night?'#0d1630':'#cfe9ff',V.night?'.3':'1.4',.035);
+    onWall(o.wall,o.at,.04,1.15,.9,'#f4f2ee',null,.05);onWall(o.wall,o.at,o.w,.04,1.45,'#f4f2ee',null,.05);onWall(o.wall,o.at,o.w+.2,.04,.84,'#f4f2ee',null,.14);
+    const cur=shade(wallC,.75);onWall(o.wall,Math.max(0,o.at-(o.w/2+.15)/L),.22,1.9,.3,cur,null,.06,{r:1});onWall(o.wall,Math.min(1,o.at+(o.w/2+.15)/L),.22,1.9,.3,cur,null,.06,{r:1})});
+  V.ceil=new THREE.Group();box(V.ceil,W,.02,D,W/2,H,D/2,'#f4f1f6');cyl(V.ceil,.18,.22,.08,W/2,H-.08,D/2,'#fff6e0','1.2');g.add(V.ceil);V.ceil.visible=V.mode==='walk';
+  const rec=new Map((th.recolor||[]).map(r=>[r.i,r.color]));
+  V.items=R.items.map((it,i)=>{const o=makeItem(rec.has(i)?{...it,color:rec.get(i),src:it}:it,W,D,null);g.add(o);return o});
+  const picks=S.res.picks||[];autoPlace(R,picks);computeFit();
+  picks.forEach(p=>{if(!p.place)return;const o=makeItem({...p.place,name:p.name,src:p.place},W,D,p);o.visible=shown(p);g.add(o);V.items.push(o)});
+  V.blk=R.items.concat(picks.filter(shown).map(p=>p.place)).filter(i=>!WALLTYPES.includes(i.type)&&!['rug','throw','strip'].includes(i.type)&&i.y<.3&&i.h>.25).map(footprint);
+  lights(g,R);
+  // labels
+  const lay=$('labels');lay.innerHTML='';V.labels=V.items.map(o=>{const el=document.createElement('button');const p=o.userData.pick;el.className=p?'lab':'lab own';
+    if(p){el.style.setProperty('--c',catColor(p.category));el.innerHTML=`<i></i>${esc(p.name.length>22?p.name.slice(0,21)+'…':p.name)}<em>${p.price?cur()+p.price:''}</em>`;el.onclick=()=>openPick(p)}
+    else{el.textContent=o.userData.name;el.onclick=()=>showOwn(o.userData.name)}
+    el.hidden=true;lay.appendChild(el);return {el,obj:o}});
+  drawLegend();drawShopbar();drawSpots();initEdit();setMode(V.mode,true)};
+const drawLegend=()=>{const cats=[...new Set((S.res?.picks||[]).filter(p=>p.place).map(p=>p.category))];
+  const sum=c=>(S.res?.picks||[]).filter(p=>p.place&&p.category===c).reduce((a,p)=>a+p.price,0);
+  $('legend').innerHTML=cats.map(c=>`<button data-c="${esc(c)}" aria-pressed="${!V.hideCat.has(c)}" style="--c:${catColor(c)}"><i></i>${esc(c)} · ${cur()}${sum(c)}</button>`).join('')+
+    `<button data-own="1" aria-pressed="${V.ownLabels}"><i style="background:#9a9a92"></i>Your stuff</button><button data-ba="1" aria-pressed="${!V.before}">${V.before?'Before':'After'}</button><button data-night="1" aria-pressed="${V.night}">${V.night?'Night':'Day'}</button>`};
+$('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.night){V.night=!V.night;build3();return}
+  if(b.dataset.ba){V.before=!V.before;$('pinfo').hidden=true;build3();return}
+  if(b.dataset.own){V.ownLabels=!V.ownLabels;drawLegend();V.dirty=true;return}
+  const c=b.dataset.c;V.hideCat.has(c)?V.hideCat.delete(c):V.hideCat.add(c);
+  build3()});
+
+const blocked=(x,z)=>V.blk.some(o=>Math.abs(o.x-x)<o.hw+.2&&Math.abs(o.z-z)<o.hd+.2);
+// joystick: drag the knob; how far you push sets the speed
+{const pad=$('pad'),knob=$('knob');let id=null;
+  const move=e=>{const b=pad.getBoundingClientRect(),r=b.width/2;let dx=e.clientX-b.left-r,dy=e.clientY-b.top-r;const L=Math.hypot(dx,dy),m=r-20;if(L>m){dx*=m/L;dy*=m/L}
+    knob.style.transform=`translate(${dx}px,${dy}px)`;V.joy={x:dx/m,y:dy/m}};
+  const end=()=>{id=null;knob.style.transform='';V.joy={x:0,y:0}};
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();id=e.pointerId;pad.setPointerCapture?.(id);move(e)});
+  pad.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});['pointerup','pointercancel','lostpointercapture'].forEach(x=>pad.addEventListener(x,end))}
+// move things: drag an item across the floor; tap it to turn it a quarter
+const floorHit=(e,y)=>{const b=V.r.domElement.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},V.cam);
+  const pt=new THREE.Vector3();return rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),pt)?pt:null};
+const itemAt=e=>{const rc=new THREE.Raycaster(),b=V.r.domElement.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},V.cam);
+  const h=rc.intersectObjects((V.items||[]).filter(o=>o.visible),true)[0];let o=h&&h.object;while(o&&!o.userData?.it)o=o.parent;return o};
+const setEdit=on=>{V.edit=on;$('editBtn').setAttribute('aria-pressed',on);if(on&&V.mode==='walk')setMode('top');
+  $('hint3d').hidden=false;$('hint3d').textContent=on?'Drag anything to move it · tap it to turn it · tap Move things when done':'Drag to spin · pinch to zoom · tap a label to shop';V.dirty=true};
+$('editBtn').addEventListener('click',()=>setEdit(!V.edit));
+const initEdit=()=>{if(V.editInit)return;V.editInit=true;const cv=V.r.domElement;let drag=null;
+  cv.addEventListener('pointerdown',e=>{if(!V.edit||V.mode==='walk')return;const o=itemAt(e);if(!o)return;
+    const src=o.userData.src,pt=floorHit(e,0);if(!pt)return;V.ctl.enabled=false;drag={o,src,off:[src.x-pt.x,src.z-pt.z],x0:e.clientX,y0:e.clientY,moved:false};cv.setPointerCapture?.(e.pointerId)},true);
+  cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>5)drag.moved=true;if(!drag.moved)return;const pt=floorHit(e,0);if(!pt)return;const R=V.room;
+    drag.src.x=Math.max(0,Math.min(R.w,pt.x+drag.off[0]));drag.src.z=Math.max(0,Math.min(R.d,pt.z+drag.off[1]));
+    if(drag.o.userData.pick){drag.o.userData.pick.auto=false}
+    if(!WALLTYPES.includes(drag.src.type)){drag.o.position.x=drag.src.x;drag.o.position.z=drag.src.z;drag.o.userData.top.x=drag.src.x;drag.o.userData.top.z=drag.src.z}V.dirty=true});
+  const up=()=>{if(!drag)return;const d=drag;drag=null;V.ctl.enabled=V.mode!=='walk';
+    if(!d.moved&&!WALLTYPES.includes(d.src.type))d.src.rot=((d.src.rot||0)+90)%360;build3();saveLast()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)};
+// total of every pick shown in the room
+const PORD={must:0,nice:1,splurge:2};
+// with a budget, keep the biggest-impact picks that fit and leave the rest out of the room
+const computeFit=()=>{const ps=(S.res?.picks||[]).filter(p=>p.place&&!V.hideCat.has(p.category));V.fit=null;if(!(S.cap>0))return;
+  let t=0;V.fit=new Set();ps.slice().sort((a,b)=>PORD[a.priority]-PORD[b.priority]||a.price-b.price).forEach(p=>{if(t+p.price<=S.cap){t+=p.price;V.fit.add(p)}})};
+const shown=p=>!!p.place&&!V.hideCat.has(p.category)&&!V.before&&(!V.fit||V.fit.has(p));
+const drawShopbar=()=>{const all=(S.res?.picks||[]).filter(p=>p.place&&!V.hideCat.has(p.category)),ps=all.filter(p=>!V.fit||V.fit.has(p)),t=ps.reduce((a,p)=>a+p.price,0);
+  $('shopbar').hidden=!all.length;$('sbCount').textContent=V.before?'Before: your room as it is now':V.fit?`${ps.length} of ${all.length} picks fit your budget`:`${ps.length} picks in this room`;
+  $('sbTotal').textContent=V.before?'':'≈'+cur()+t.toLocaleString();if(document.activeElement!==$('cap'))$('cap').value=S.cap||''};
+$('cap').addEventListener('change',()=>{S.cap=Math.max(0,Math.round(+$('cap').value||0));build3()});
+$('toList').addEventListener('click',e=>{if(true)document.querySelector('#picks').scrollIntoView({behavior:'smooth',block:'start'})});
+// your last scan stays on this device
+const saveLast=()=>{try{if(S.res&&!S.res.example)localStorage.setItem('rs-last',JSON.stringify({res:S.res,at:Date.now(),cap:S.cap||0}))}catch(e){}};
+const spotsFor=()=>{const R=V.room;if(!R)return[];const dw=R.door.wall,at=R.door.at,out=[];
+  out.push({n:'Doorway',p:{s:[at*R.w,R.d-.45],n:[at*R.w,.45],w:[.45,at*R.d],e:[R.w-.45,at*R.d]}[dw],y:{s:0,n:Math.PI,w:-Math.PI/2,e:Math.PI/2}[dw],sit:false});
+  const seen=new Set();R.items.forEach(it=>{const k={bed:'On the bed',sofa:'On the sofa',chair:'In the chair',beanbag:'On the beanbag'}[it.type];if(!k||seen.has(k))return;seen.add(k);
+    const th=it.rot*Math.PI/180;let yaw=th+Math.PI;if(it.type==='bed'||it.type==='beanbag')yaw=Math.atan2(-(R.w/2-it.x),-(R.d/2-it.z));
+    out.push({n:k,p:[it.x,it.z],y:yaw,sit:true})});
+  return out.slice(0,5)};
+const drawSpots=()=>{V.spots=spotsFor();$('spots').innerHTML=V.spots.map((t,i)=>`<button data-i="${i}">${esc(t.n)}</button>`).join('')};
+const markSpot=i=>document.querySelectorAll('#spots button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
+const goSpot=i=>{const t=V.spots[i];if(!t)return;V.cam.position.set(t.p[0],t.sit?seat():eye(),t.p[1]);V.yaw=t.y;V.pitch=-.12;markSpot(i);V.dirty=true};
+const setMode=(m,keep)=>{if(!V.r||!V.room)return;const R=V.room,was=V.mode;V.mode=m;const walk=m==='walk';
+  V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;V.ceil.visible=walk;
+  V.cam.fov=walk?72:45;V.cam.updateProjectionMatrix();
+  document.querySelectorAll('#views [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
+  $('hint3d').textContent=walk?'Drag to look · joystick or WASD to walk · tap a label to shop':V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap a label to shop';
+  if(walk){if(!(keep&&was==='walk'))goSpot(0)}
+  else{V.ctl.target.set(R.w/2,.6,R.d/2);const M=Math.max(R.w,R.d);
+    if(!(keep&&was===m&&V.camSet)){V.camSet=true;if(m==='top')V.cam.position.set(R.w/2,M*2.2,R.d/2+.01);else V.cam.position.set(R.w/2+R.w*.85,M*1.35,R.d+R.d*.95)}V.ctl.update()}
+  V.dirty=true};
+$('views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='walk'&&V.edit)setEdit(false);setMode(b.dataset.v)});
+$('spots').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)goSpot(+b.dataset.i)});
+$('tall').addEventListener('change',()=>{V.tall=+$('tall').value;try{localStorage.setItem('rs-tall',V.tall)}catch(e){}if(V.mode==='walk'){const p=V.cam.position;p.y=p.y<eye()-.2?seat():eye();V.dirty=true}});
+const show3d=async()=>{const R=S.res?.room;$('r3d').hidden=!R;if(!R)return;
+  try{await load3();init3();build3()}catch(e){$('r3d').hidden=true}};
+
+// ---- dream theme: Claude recolours the room and redoes the picks ----
+const THEME_IDEAS=['Spider-Man at night','Cosy cottagecore','Football match day','Japanese minimal','Retro arcade','Beach house'];
+$('themeIdeas').innerHTML=THEME_IDEAS.map(t=>`<button data-t="${t}">${t}</button>`).join('');
+$('themeIdeas').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)$('themeIn').value=b.dataset.t});
+const themePrompt=t=>{const r=S.res,R=r.room,uk=S.region==='uk',b=BUDGETS.find(x=>x[0]===S.budget)[1];
+  return `You are an interior stylist. Restyle this person's room in the theme they typed: "${t}".
+Their room now: style "${(r.orig||r).style.name}". ${R?`Size ${R.w} x ${R.d} m, ${R.h} m high. Walls ${R.wall}, floor ${R.floor}. Door on wall ${R.door.wall}. Coordinates: x = metres from the left wall, z = metres from the far wall (n = far wall, s = doorway side, w = left, e = right).
+Items (index: name, type, colour, centre x,z, size w x d x h):
+${R.items.map((o,i)=>`${i}: ${o.name}, ${o.type}, ${o.color}, ${o.x.toFixed(1)},${o.z.toFixed(1)}, ${o.w}x${o.d}x${o.h}`).join('\n')}`:'Layout unknown.'}
+Things seen: ${r.seen.join(', ')}.
+Budget per item: ${uk?b.replace(/\$/g,'£'):b}. Shopping in the ${uk?'UK, prices in GBP':'US, prices in USD'}. Goals: ${S.goals.join(', ')||'general'}.
+Keep the theme tasteful and buildable in a rented room (no drilling unless obvious). If the theme names a film, team or brand, suggest officially licensed or generic-inspired products only.
+Reply with only JSON: {"style":{"name":2-4 word theme name,"summary":1-2 sentences to them about the new look,"palette":[4-5 {"name","hex":"#rrggbb"}]},
+"wall":"#rrggbb" new wall paint or peel-and-stick colour,"floor":"#rrggbb" (keep the old floor colour unless a rug covers it),
+"recolor":[{"i":item index,"color":"#rrggbb"}] for items that a cover, throw, bedding or paint would recolour (only soft or cheap changes),
+"picks":[10 products to create the theme, each {"name":max 40 chars,"why":max 120 chars,"category":"Lighting"|"Bedding"|"Storage"|"Decor"|"Desk"|"Gaming"|"Comfort"|"Plants"|"Organisation"|"Tech"|"Other","price":number,"priority":"must"|"nice"|"splurge","query":store search words,
+ "place":optional, only for things that sit in a spot in the room: {"type":one of ${TYPES.map(t=>'"'+t+'"').join(',')},"x":m,"z":m,"y":m,"w":m,"d":m,"h":m,"rot":0|90|180|270,"color":"#rrggbb"} placed where it fits without overlapping existing furniture}]}`};
+const themeGo=async()=>{const t=$('themeIn').value.trim().slice(0,120),m=$('themeMsg');if(!S.res)return;
+  if(!t){m.textContent='Type a theme first, or tap one of the ideas.';return}
+  if(!SAMPLE){m.textContent='Themes need Claude, which is not available here.';return}
+  if(busy)return;busy=true;$('themeGo').disabled=true;m.textContent=`Restyling your room as "${t}"… about 20 seconds.`;
+  try{const out=await ask(themePrompt(t)),c=clean({...out,seen:S.res.seen,gaps:S.res.gaps});
+    if(!c||!c.picks.length)throw {message:'empty'};
+    const R=S.res.room,raw=Array.isArray(out.picks)?out.picks:[];
+    if(!S.res.orig)S.res.orig={style:S.res.style,picks:S.res.picks};
+    S.res.style=c.style;S.res.picks=c.picks;S.saved=[];S.filter='all';
+    S.res.theme={name:t,wall:hex(out.wall),floor:hex(out.floor),
+      recolor:(Array.isArray(out.recolor)?out.recolor:[]).map(x=>({i:Math.round(+x?.i),color:hex(x?.color)})).filter(x=>x.color&&R&&x.i>=0&&x.i<R.items.length),
+      add:R?raw.filter(p=>p&&p.place&&typeof p.place==='object').slice(0,8).map(p=>cleanItem({...p.place,name:String(p.name||'')},R.w,R.d)):[]};
+    m.textContent=`Here's your room as "${t}". Every pick is placed and labelled in the 3D room below.`;drawRes()}
+  catch(e){const c=e&&e.code;m.textContent=c==='rate_limited'?'Too many requests just now. Try again in a minute.':c==='not_granted'?'Themes need permission to ask Claude.':'Could not make that theme. Try again or reword it.'}
+  busy=false;$('themeGo').disabled=false};
+$('themeGo').addEventListener('click',themeGo);
+$('rebuild').addEventListener('click',()=>buildLayout(true));
+$('themeIn').addEventListener('keydown',e=>{if(e.key==='Enter')themeGo()});
+$('themeOff').addEventListener('click',()=>{const r=S.res;if(!r?.orig)return;r.style=r.orig.style;r.picks=r.orig.picks;r.orig=null;r.theme=null;S.saved=[];$('themeMsg').textContent='';drawRes()});
+
+// ---- start ----
+const start=d=>{if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
+  if(d&&d.res){S.res=d.res;S.saved=d.saved||[];S.budget=d.budget||'mix';S.goals=d.goals||S.goals;S.region=d.region||'us';$('region').value=S.region}
+  if(d&&d.extra)$('extra').value=d.extra;
+  S.region=S.region||'us';drawChips();drawThumbs();drawRes();
+  if(S.resumed){const m=$('msg');m.hidden=false;m.innerHTML='';const t=document.createElement('span');t.textContent=`Welcome back. Here's your last scan from ${new Date(S.resumed).toLocaleDateString()}. `;
+    const b=document.createElement('button');b.className='btn ghost';b.textContent='Start a new scan';b.onclick=()=>{try{localStorage.removeItem('rs-last')}catch(e){}S.res=null;m.hidden=true;drawRes();scrollTo({top:0,behavior:'smooth'})};
+    m.append(t,b)}};
+window.claude?.hot?.snapshot?.(()=>({res:S.res,saved:S.saved,budget:S.budget,goals:S.goals,region:S.region,extra:$('extra').value}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+(async()=>{try{const use=window.claude?.use;if(!use)return;const s=await use('sample');if(!s)return;
+  const lim=await s.limits?.();if(lim&&!lim.images){$('msg').hidden=false;$('msg').textContent='Photo scanning is not available here. You can still see an example.';return}
+  SAMPLE=s;if(lim&&typeof lim.images==='number'&&lim.images>0)MAXIMG=lim.images;drawThumbs();if(S.res)drawRes()}catch(e){}})();
+}
+</script>
+</body>
+</html>

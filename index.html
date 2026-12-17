@@ -299,7 +299,7 @@ footer b{color:#ff2e88}
 // ===== Settings: paste your affiliate tracking IDs here once you have them =====
 const AFFILIATE={
   amazonUS:'',   // Amazon Associates US tracking ID, like "yourname-20"
-  amazonUK:''    // Amazon Associates UK tracking ID, like "yourname-21"
+  amazonUK:'fruitninja21-21'    // Amazon Associates UK tracking ID
 };
 // ================================================================================
 
@@ -849,7 +849,7 @@ $('themeOff').addEventListener('click',()=>{const r=S.res;if(!r?.orig)return;r.s
 const start=d=>{if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
   if(d&&d.res){S.res=d.res;S.saved=d.saved||[];S.budget=d.budget||'mix';S.goals=d.goals||S.goals;S.region=d.region||'us';$('region').value=S.region}
   if(d&&d.extra)$('extra').value=d.extra;
-  S.region=S.region||'us';drawChips();drawThumbs();drawRes();
+  if(!S.region){S.region=/GB|IE/i.test(navigator.language||'')||/Europe\/(London|Dublin)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')?'uk':'us';$('region').value=S.region}drawChips();drawThumbs();drawRes();
   if(S.resumed){const m=$('msg');m.hidden=false;m.innerHTML='';const t=document.createElement('span');t.textContent=`Welcome back. Here's your last scan from ${new Date(S.resumed).toLocaleDateString()}. `;
     const b=document.createElement('button');b.className='btn ghost';b.textContent='Start a new scan';b.onclick=()=>{try{localStorage.removeItem('rs-last')}catch(e){}S.res=null;m.hidden=true;drawRes();scrollTo({top:0,behavior:'smooth'})};
     m.append(t,b)}};

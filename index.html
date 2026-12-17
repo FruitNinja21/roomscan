@@ -192,6 +192,23 @@ footer b{color:#ff2e88}
 @media(prefers-reduced-motion:no-preference){.drop .beam{animation:beam 3.2s linear infinite}@keyframes beam{from{transform:translateX(-60px)}to{transform:translateX(400px)}}}
 @media(max-width:760px){.hero .wrap,.style{grid-template-columns:minmax(0,1fr)}.hero{padding-top:8px}header.top small{display:none}}
 .remix{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 14px}.remix .btn{background:#ff2e88;color:#fff;border-color:#ff7ab5}
+.rnav{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 14px;padding:6px 18px;background:rgba(8,8,9,.94);border-bottom:2px solid #000;box-shadow:0 2px 0 #222}
+.rnav::-webkit-scrollbar{display:none}.rnav a{flex:none;font:20px/1 VT323,monospace;color:#9dff00;text-decoration:none;padding:8px 10px;border:2px outset #444;background:#1b1b1e}.rnav a:active{border-style:inset}
+html{scroll-padding-top:56px}
+.res .style{display:block;padding-bottom:14px}.res .style h2{margin:2px 0 6px}#ssum{margin:0 0 10px}.pal{height:34px}
+.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 6px}.rxbar .btn:first-child{background:#ff2e88;color:#fff;border-color:#ff7ab5}
+.rxbar .note{flex-basis:100%;margin:0;color:#9dff00;font-family:"Courier New",monospace;font-size:14px}.rxbar .note:empty::before{content:"Tap remix for new colours, lighting and picks. Different every time.";color:#9a9a92}
+.msg.small{font-size:13px;padding:8px 10px;margin:8px 0}
+.det{margin:14px 0;background:#121214;border:2px outset #3c3c3c;box-shadow:3px 3px 0 #000}
+.det summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;font-family:VT323,monospace;font-size:22px;color:#9dff00}
+.det summary::-webkit-details-marker{display:none}.det summary b{font:700 12px Verdana,sans-serif;color:#000;background:#c0c0c0;border:2px outset #fff;padding:4px 8px;text-transform:lowercase;white-space:nowrap}
+.det[open] summary b{border-style:inset}.det>:not(summary){padding:0 14px}.det .seen{padding-bottom:4px}.det .go{padding-bottom:14px}.det>.note{margin-top:0}
+.card{padding:12px 14px;gap:4px}.card .why{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .buy{align-items:center;gap:2px;padding-top:8px;margin-top:4px;border-top:1px dashed #333}
+.card .saveb{min-height:40px;min-width:36px;padding:0;font-size:22px;margin-right:2px;line-height:1}
+.card .buy{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.card .buy a{min-height:40px;display:inline-flex;align-items:center;font-size:13px;padding:0 4px;white-space:nowrap;flex:none}
+[hidden]{display:none!important}
+.card .buy a.amz{background:#ffcc00;color:#000;text-decoration:none;border:2px outset #ffe680;padding:0 10px;font-weight:700;margin-right:2px}
 .prog{display:flex;align-items:center;gap:10px;margin-top:8px}.prog[hidden]{display:none}
 .pbar{flex:1;height:18px;background:#000;border:2px inset #444;padding:2px}
 .pbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#9dff00 0 10px,transparent 10px 13px);transition:width .35s}
@@ -278,19 +295,12 @@ footer b{color:#ff2e88}
 <div class="wrap"><div class="msg" id="msg" hidden></div><div class="prog" id="prog" hidden><div class="pbar"><i id="progBar"></i></div><span id="progTxt">0%</span></div></div>
 
 <section class="res" id="res" hidden><div class="wrap">
+  <nav class="rnav" aria-label="Jump to"><a href="#r3d">3D room</a><a href="#pickTop">Picks</a><a href="#fixBox">Fix scan</a><a href="#themeBox">Own theme</a></nav>
   <div class="style">
     <div><div class="kick" id="kick">Your style</div><h2 id="sname"></h2><p id="ssum"></p><div class="pal" id="pal"></div><div class="palk" id="palk"></div></div>
-    <div class="seen"><h3>Spotted in your room</h3><ul class="tags" id="seen"></ul><p class="note" id="addHint" hidden>Missed something? Tap to add it:</p><div class="chips" id="addSeen" hidden></div><h3>What would make it better</h3><ul class="tags gap" id="gaps"></ul></div>
   </div>
-  <div class="theme">
-    <h2>Dream up a theme</h2>
-    <div class="remix"><button class="btn" id="remix">↻ remix my room</button><span class="note">New colours, lighting and picks every tap.</span></div>
-    <p class="note" data-local="Type any look you like. Your room gets recoloured and your picks swap to match.">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
-    <div class="chips" id="themeIdeas"></div>
-    <div class="go"><input id="themeIn" maxlength="120" placeholder="For example: Spider-Man at night, cottagecore, football match day" aria-label="Your theme"><button class="btn" id="themeGo">Restyle my room</button><button class="btn ghost" id="themeOff" hidden>Back to my room</button></div>
-    <p id="themeMsg" class="note" role="status"></p>
-  </div>
-  <p class="msg" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
+  <div class="rxbar"><button class="btn" id="remix">↻ remix my room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
+  <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
   <div class="r3d" id="r3d" hidden>
     <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button></div>
       <label>Your height <select id="tall" aria-label="Your height"></select></label></div>
@@ -299,10 +309,19 @@ footer b{color:#ff2e88}
     <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
     <p class="note" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
   </div>
-  <div class="bar"><h2>Your picks</h2><div class="chips" id="filt"></div></div>
+  <details class="det" id="fixBox"><summary><span id="fixSum">What we spotted</span><b>fix it ▾</b></summary>
+    <div class="seen"><h3>Spotted in your room</h3><ul class="tags" id="seen"></ul><p class="note" id="addHint" hidden>Missed something? Tap to add it:</p><div class="chips" id="addSeen" hidden></div><h3>What would make it better</h3><ul class="tags gap" id="gaps"></ul></div>
+  </details>
+  <div id="pickTop"></div><div class="bar"><h2>Your picks</h2><div class="chips" id="filt"></div></div>
   <ul class="grid" id="picks"></ul>
   <div class="bar"><span class="note" id="tot"></span><div class="go"><button class="btn ghost" id="copy">Copy my list</button><button class="btn ghost" id="more">More picks</button></div></div>
   <p class="note" data-local="Picks and prices are estimates; check the store for the current price. Links open a store search for each item.">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
+
+  <details class="det" id="themeBox"><summary><span>Type your own theme</span><b>open ▾</b></summary>
+    <p class="note" data-local="Type any look you like. Your room gets recoloured and your picks swap to match.">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
+    <div class="chips" id="themeIdeas"></div>
+    <div class="go"><input id="themeIn" maxlength="120" placeholder="For example: Spider-Man at night, cottagecore, football match day" aria-label="Your theme"><button class="btn" id="themeGo">Restyle my room</button></div>
+  </details>
 </div></section>
 
 <footer><div class="wrap">
@@ -389,14 +408,14 @@ const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
   $('sname').textContent=r.style.name;$('ssum').textContent=r.style.summary;
   $('pal').innerHTML=r.style.palette.map(c=>`<span style="background:${c.hex}" title="${esc(c.name)}"></span>`).join('');
   $('palk').innerHTML=r.style.palette.map(c=>`<span>${esc(c.name)}</span>`).join('');
-  if(r.local&&r.facts)$('seen').innerHTML=seenEdit(r);else{$('addSeen').hidden=$('addHint').hidden=true;$('seen').innerHTML=r.seen.map(s=>`<li>${esc(s)}</li>`).join('')}
+  $('fixSum').textContent=r.local?`Spotted ${r.seen.length} things · ${r.gaps.length} ideas`:`What we spotted · ${r.gaps.length} ideas`;if(r.local&&r.facts)$('seen').innerHTML=seenEdit(r);else{$('addSeen').hidden=$('addHint').hidden=true;$('seen').innerHTML=r.seen.map(s=>`<li>${esc(s)}</li>`).join('')}
   $('gaps').innerHTML=r.gaps.map(s=>`<li>${esc(s)}</li>`).join('');
   const cats=['all',...new Set(r.picks.map(p=>p.category))];if(!cats.includes(S.filter))S.filter='all';
   $('filt').innerHTML=cats.map(c=>`<button data-f="${esc(c)}" aria-pressed="${S.filter===c}">${c==='all'?'All':esc(c)}</button>`).join('');
   const order={must:0,nice:1,splurge:2},list=r.picks.filter(p=>S.filter==='all'||p.category===S.filter).sort((a,b)=>order[a.priority]-order[b.priority]);
   $('picks').innerHTML=list.map(p=>{const on=S.saved.includes(p.name);return `<li class="card"><span class="pri">${PRI[p.priority]} · ${esc(p.category)}</span>
     <div class="top"><h3>${esc(p.name)}</h3><span class="price">${p.price?'≈'+cur()+p.price:''}</span></div><p class="why">${esc(p.why)}</p>
-    <button class="saveb" data-s="${esc(p.name)}" aria-pressed="${on}">${on?'♥ Saved':'♡ Save'}</button><div class="buy">${links(p)}</div></li>`}).join('');
+    <div class="buy"><button class="saveb" data-s="${esc(p.name)}" aria-pressed="${on}" aria-label="${on?'Saved':'Save'} ${esc(p.name)}">${on?'♥':'♡'}</button>${links(p)}</div></li>`}).join('');
   const sv=r.picks.filter(p=>S.saved.includes(p.name)),tot=(sv.length?sv:r.picks.filter(p=>p.priority==='must')).reduce((a,p)=>a+p.price,0);
   $('tot').textContent=sv.length?`${sv.length} saved · about ${cur()}${tot} total`:`Biggest-impact picks total about ${cur()}${tot}`;
   $('more').hidden=(r.local?!r.pool?.length:!SAMPLE)||r.example||!shots.length||!!r.theme;
@@ -683,7 +702,7 @@ const localScan=async more=>{const m=$('msg'),r0=S.res;m.hidden=false;
     for(let i=0;i<shots.length;i++){pr(32+60*i/shots.length,`Looking at photo ${i+1} of ${shots.length} (${['far wall','right wall','left wall','door side','extra','extra'][i]})…`);await new Promise(t=>setTimeout(t,30));photos.push(await analysePhoto(model,shots[i]))}
     pr(96,'Building your 3D room…');await new Promise(t=>setTimeout(t,30));
     const r=clean({style:{},seen:[],gaps:[],picks:[]});r.local=true;r.facts=readRoom(photos);S.res=r;S.saved=[];S.filter='all';relocal(r);
-    m.hidden=true;$('prog').hidden=true;const n=$('r3dMsg');n.hidden=false;n.textContent='Built on your phone. Photo 1 is read as the far wall, then right, left and doorway side. Wrong? Add or remove things above, or tap Move things.';
+    m.hidden=true;$('prog').hidden=true;const n=$('r3dMsg');n.hidden=false;n.textContent='Built on your phone from your photos. Something wrong? Tap Fix scan, or Move things to drag it into place.';
     $('res').scrollIntoView({behavior:'smooth',block:'start'})}
   catch(e){console.error(e);$('prog').hidden=true;m.textContent='The scanner could not load or read your photos ('+String(e&&e.message||e).slice(0,50)+'). Check your connection and try again, or tap See an example.'}
   busy=false;drawThumbs()};

@@ -165,6 +165,7 @@ select,textarea,#themeIn{background:#000;color:#9dff00;border:2px inset #444;fon
 .pal{border:2px inset #444}
 .tags li{background:#1d1d20;border:1px solid #444;border-radius:0;font-family:"Courier New",monospace;font-size:14px}
 .tags.gap li{border:1px dashed #ff2e88}
+.th{position:relative}.th .tl{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);color:#9dff00;font:12px/1.4 VT323,monospace;text-align:center;padding:1px 2px;pointer-events:none}
 .tags .rm{background:none;border:0;color:#ff2e88;font:inherit;font-size:16px;padding:0 0 0 6px;cursor:pointer;line-height:1}
 #addSeen{margin:0 0 14px}#addSeen button{font-size:13px}
 .card{background:#151516;border:2px outset #3c3c3c;box-shadow:4px 4px 0 #000}
@@ -247,7 +248,7 @@ footer b{color:#ff2e88}
     <div class="pick">
       <label class="btn" for="file">Add photos</label>
       <input id="file" type="file" accept="image/*" multiple hidden>
-      <small>Up to 6 photos. Take wide shots from each corner, with the lights on.</small>
+      <small data-local="Stand in the doorway and take 4 photos in this order: 1 the far wall, 2 the right wall, 3 the left wall, 4 turn round to the door side. Lights on, phone level, wide shots.">Up to 6 photos. Take wide shots from each corner, with the lights on.</small>
     </div>
     <div class="thumbs" id="thumbs"></div>
   </div>
@@ -331,7 +332,7 @@ const addFiles=async files=>{
   drawThumbs()};
 const drawThumbs=()=>{
   [...$('thumbs').querySelectorAll('img')].forEach(i=>URL.revokeObjectURL(i.src));
-  $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}"><button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
+  $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}">${LOCAL?`<span class="tl">${['1 Far wall','2 Right','3 Left','4 Door side','5 Extra','6 Extra'][i]}</span>`:''}<button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
   $('scan').disabled=!shots.length||busy;
   $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`:'Add at least one photo to start.'};
 $('file').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
@@ -513,7 +514,10 @@ const levels=(ctx,w,h)=>{const d=ctx.getImageData(0,0,w,h),p=d.data,hist=new Uin
   for(let i=0;i<p.length;i+=4){p[i]=lut[p[i]];p[i+1]=lut[p[i+1]];p[i+2]=lut[p[i+2]]}ctx.putImageData(d,0,0)};
 const analysePhoto=async(model,blob)=>{const url=URL.createObjectURL(blob),im=new Image();im.src=url;try{await im.decode()}finally{URL.revokeObjectURL(url)}
   const k=Math.min(1,640/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
-  const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0,c.width,c.height);levels(cx,c.width,c.height);
+  const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0,c.width,c.height);
+  // look for daylight before brightening, so a white wall is not taken for a window
+  const ws=64,wh=Math.max(16,Math.round(64*c.height/c.width)),wc=document.createElement('canvas');wc.width=ws;wc.height=wh;const wx=wc.getContext('2d',{willReadFrequently:true});wx.drawImage(c,0,0,ws,wh);
+  const win=findWindow(wx.getImageData(0,0,ws,wh).data,ws,wh);levels(cx,c.width,c.height);
   // whole photo, then two overlapping halves so smaller things are found too
   const dets=[],tall=c.height>c.width,L=tall?c.height:c.width,part=Math.round(L*.6);
   const add=(ds,ox,oy,tile)=>{const here={};ds.forEach(d=>{if(d.score<(tile?.45:.28))return;here[d.class]=(here[d.class]||0)+1;if(here[d.class]>(dets.filter(x=>x.class===d.class).length))dets.push({...d,bbox:[d.bbox[0]+ox,d.bbox[1]+oy,d.bbox[2],d.bbox[3]]})})};
@@ -523,7 +527,12 @@ const analysePhoto=async(model,blob)=>{const url=URL.createObjectURL(blob),im=ne
   const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(c,0,0,sw,sh);const px=sx.getImageData(0,0,sw,sh).data,f=sw/c.width;
   return {px,dets:dets.map(d=>{const[bx,by,bw,bh]=d.bbox.map(v=>v*f);return {cls:d.class,score:d.score,cx:(bx+bw/2)/sw,bottom:(by+bh)/sh,fw:bw/sw,
       color:modeColour(px,sw,bx+bw*.25,by+bh*.25,bx+bw*.75,by+bh*.75)}}),
-    wall:modeColour(px,sw,0,0,sw,sh*.28),floor:modeColour(px,sw,0,sh*.86,sw,sh)}};
+    wall:modeColour(px,sw,0,0,sw,sh*.28),floor:modeColour(px,sw,0,sh*.86,sw,sh),win}};
+// a window shows as a tall patch of near-white daylight in the upper part of a photo
+const findWindow=(px,sw,sh)=>{const y0=Math.round(sh*.08),y1=Math.round(sh*.6),cols=[];
+  for(let x=0;x<sw;x++){let n=0;for(let y=y0;y<y1;y++){const i=(y*sw+x)*4;if(Math.min(px[i],px[i+1],px[i+2])>244)n++}if(n/(y1-y0)>.4)cols.push(x)}
+  if(cols.length<4||cols.length>sw*.6)return null;const u=cols.reduce((a,b)=>a+b,0)/cols.length,spread=cols[cols.length-1]-cols[0]+1;
+  return spread<=cols.length*1.6?{u:(u+.5)/sw,fw:cols.length/sw}:null};
 // a palette: common colours across every photo, kept apart from each other, with the boldest one in it
 const paletteOf=photos=>{const bins=new Map();photos.forEach(p=>{for(let i=0;i<p.px.length;i+=4){const k=(p.px[i]>>5)<<6|(p.px[i+1]>>5)<<3|p.px[i+2]>>5;let b=bins.get(k);if(!b)bins.set(k,b=[0,0,0,0]);b[0]+=p.px[i];b[1]+=p.px[i+1];b[2]+=p.px[i+2];b[3]++}});
   const all=[...bins.values()].map(b=>({hex:rgbHex(b[0]/b[3],b[1]/b[3],b[2]/b[3]),n:b[3]})).map(c=>({...c,s:hsl(c.hex)[1]*(1-Math.abs(2*hsl(c.hex)[2]-1))})).sort((a,b)=>b.n*(.5+b.s)-a.n*(.5+a.s));
@@ -588,8 +597,8 @@ const localPicks=(h,need=12)=>{const uk=S.region==='uk',fill=s=>s.replace(/\{acc
 const readRoom=photos=>{const cnt={},col={},spots=[];photos.forEach((p,pi)=>{const here={};p.dets.forEach(d=>{if(!COCO[d.cls])return;here[d.cls]=(here[d.cls]||0)+1;if(!col[d.cls]&&d.color)col[d.cls]=d.color;
       spots.push({cls:d.cls,pi,cx:+d.cx.toFixed(3),bottom:+d.bottom.toFixed(3),fw:+d.fw.toFixed(3)})});Object.entries(here).forEach(([k,n])=>cnt[k]=Math.max(cnt[k]||0,n))});
   const avg=hs=>{hs=hs.filter(Boolean);if(!hs.length)return null;const s=[0,0,0];hs.forEach(x=>unhex(x).forEach((v,i)=>s[i]+=v));return rgbHex(...s.map(v=>v/hs.length))};
-  return {cnt,col,spots,pal:paletteOf(photos),wall:avg(photos.map(p=>p.wall)),floor:avg(photos.map(p=>p.floor)),added:{},removed:[]}};
-const counts=f=>{const cnt={...f.cnt};(f.removed||[]).forEach(k=>delete cnt[k]);Object.entries(f.added||{}).forEach(([k,n])=>cnt[k]=Math.max(cnt[k]||0,n));return cnt};
+  return {cnt,col,spots,pal:paletteOf(photos),wins:photos.map((p,pi)=>p.win&&{pi,...p.win}).filter(Boolean),wall:avg(photos.map(p=>p.wall)),floor:avg(photos.map(p=>p.floor)),added:{},removed:[]}};
+const counts=f=>{const cnt={...f.cnt};(f.removed||[]).forEach(k=>delete cnt[k]);Object.entries(f.added||{}).forEach(([k,n])=>cnt[k]=Math.max(cnt[k]||0,n));if(cnt.desk)delete cnt['dining table'];return cnt};
 const factsOf=f=>{const cnt=counts(f),c=k=>cnt[k]||0,pal=f.pal,ls=pal.map(x=>hsl(x.hex)[2]),L=ls.reduce((a,b)=>a+b,0)/Math.max(1,ls.length),sats=pal.map(x=>hsl(x.hex)[1]),sat=sats.reduce((a,b)=>a+b,0)/Math.max(1,sats.length);
   const bold=pal.slice().sort((a,b)=>hsl(b.hex)[1]-hsl(a.hex)[1])[0],h={cnt,col:f.col,pal,L,sat,
     bed:c('bed'),sofa:c('couch'),chair:c('chair'),table:c('dining table'),tv:c('tv'),laptop:c('laptop'),books:c('book'),plants:c('potted plant'),plush:c('teddy bear'),
@@ -638,8 +647,9 @@ const localRoom=f=>{const h=factsOf(f),cnt=h.cnt,W=3.6,D=4.2,items=[],occ=[],seq
   if(desk&&chair){const r=desk.rot*Math.PI/180;chair.x=Math.max(.35,Math.min(W-.35,desk.x+Math.sin(r)*.6));chair.z=Math.max(.35,Math.min(D-.35,desk.z+Math.cos(r)*.6));chair.rot=desk.rot+180}
   const tv=items.find(i=>i.type==='tv');if(tv){tv.y=.5;items.push({name:'TV stand',type:'cabinet',x:tv.x,z:tv.z,y:0,w:1.1,d:.4,h:.5,rot:tv.rot,color:'#3a3330'})}
   if(!items.some(i=>i.type==='bed')&&!cnt.couch)place('bed',null);
+  const wins=(f.wins||[]).slice(0,3).map(o=>{const wl=seq[o.pi%4],[x,z]=at(wl,o.u,0);return {wall:wl,at:wl==='n'||wl==='s'?x/W:z/D,w:Math.max(.6,Math.min(2.2,o.fw*(wl==='n'||wl==='s'?W:D)*1.2))}});
   const wall=h.wall?(hsl(h.wall)[2]<.3?mix(h.wall,'#ffffff',.35):h.wall):'#d9d3e3';
-  const R=cleanRoom({w:W,d:D,h:2.5,wall,floor:h.floor||'#9a7b5f',door:{wall:'s',at:.3},windows:[{wall:'n',at:.5,w:1.3}],items});if(R)R.local=true;return R};
+  const R=cleanRoom({w:W,d:D,h:2.5,wall,floor:h.floor||'#9a7b5f',door:{wall:'s',at:.3},windows:wins.length?wins:[{wall:'n',at:.5,w:1.3}],items});if(R)R.local=true;return R};
 // things people can add when the scan missed them
 const ADDABLE=['bed','couch','desk','chair','tv','pc','bookcase','dresser','wardrobe','rug','lamp','beanbag','potted plant','teddy bear','refrigerator','dog'];
 const seenEdit=r=>{const cnt=counts(r.facts),ks=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
@@ -798,6 +808,9 @@ const CATTYPE={Lighting:'lamp',Bedding:'throw',Storage:'basket',Organisation:'sm
 const SIZES={strip:[1.6,.02,.02],floorlamp:[.35,.35,1.6],lamp:[.25,.25,.45],rug:[1.6,1.1,.01],curtain:[1.2,.06,2],mirror:[.45,.02,1.3],art:[.6,.02,.8],flag:[1.1,.02,.65],plant:[.4,.4,.8],beanbag:[.85,.85,.6],chair:[.6,.6,1],
   bookcase:[.8,.3,1.2],shelf:[.6,.2,.25],basket:[.42,.42,.5],nightstand:[.45,.4,.55],table:[.5,.5,.5],monitor:[.6,.2,.45],small:[.3,.2,.15],throw:[.9,.6,.03]};
 const ONTOP=['small','monitor'];
+// picks that belong next to something already in the room
+const ANCHOR=[[/sofa|couch|arm tray|side table|ottoman/i,['sofa']],[/bedside|night ?stand|alarm|white noise|sunrise|pet bed/i,['bed']],[/gaming chair|desk chair|office chair|chair mat/i,['desk','table']],
+  [/floor lamp/i,['sofa','bed','chair']],[/bean ?bag|floor cushion/i,['tv','sofa']],[/plant stand|plant/i,['plant']],[/bookshel|bookcase/i,['desk','bed']],[/fridge/i,['desk','tv']],[/speaker/i,['tv','desk']]];
 const footprint=it=>{const s=Math.abs(Math.round(it.rot/90))%2===1;return {x:it.x,z:it.z,hw:(s?it.d:it.w)/2,hd:(s?it.w:it.d)/2}};
 const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanItem({...p.place,name:p.name},R.w,R.d);p.ok=true}});const W=R.w,D=R.d,occ=R.items.concat(picks.filter(p=>p.place).map(p=>p.place)).filter(i=>!WALLTYPES.includes(i.type)&&i.type!=='rug'&&i.type!=='throw'&&i.y<.05).map(footprint);
   const doorP={s:[R.door.at*W,D],n:[R.door.at*W,0],w:[0,R.door.at*D],e:[W,R.door.at*D]}[R.door.wall];occ.push({x:doorP[0],z:doorP[1],hw:.6,hd:.6});
@@ -811,8 +824,9 @@ const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanIt
     else if(ONTOP.includes(type)&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1;const off=(deskN++-1.5)*.28;it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h,rot:desk.rot+180}}
     else if(type==='lamp'&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1,off=(desk.w/2-.15)*(deskN++%2?1:-1);it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h}}
     else if(type==='rug'){it={...it,x:W/2,z:D/2+.2}}
-    else{let best=null;for(let z=.3;z<D;z+=.15)for(let x=.3;x<W;x+=.15){const hw=w/2,hd=d/2;if(!free(x,z,hw,hd))continue;
-        const wd=Math.min(x,W-x,z,D-z),sc=wd+Math.abs(x-W/2)*.05;if(!best||sc<best[0])best=[sc,x,z]}
+    else{let best=null;const an=(ANCHOR.find(([re])=>re.test(p.name))||[])[1],anc=an&&R.items.find(i=>an.includes(i.type));
+      for(let z=.3;z<D;z+=.15)for(let x=.3;x<W;x+=.15){const hw=w/2,hd=d/2;if(!free(x,z,hw,hd))continue;
+        const wd=Math.min(x,W-x,z,D-z),sc=anc?Math.hypot(x-anc.x,z-anc.z):wd+Math.abs(x-W/2)*.05;if(!best||sc<best[0])best=[sc,x,z]}
       if(best){const [,x,z]=best;const ws={n:z,s:D-z,w:x,e:W-x},near=Object.keys(ws).sort((a,b)=>ws[a]-ws[b])[0];it={...it,x,z,rot:{n:0,s:180,w:90,e:270}[near]}}
       else{it={...it,x:W/2,z:D/2}}
       occ.push(footprint(it))}

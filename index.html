@@ -191,6 +191,7 @@ footer b{color:#ff2e88}
 #legend button[aria-pressed=true]{background:#2a2a2d;color:#d6d6d0;border:2px outset #555}#legend button[data-night][aria-pressed=true]{background:#1a1f4a;color:#fff}
 @media(prefers-reduced-motion:no-preference){.drop .beam{animation:beam 3.2s linear infinite}@keyframes beam{from{transform:translateX(-60px)}to{transform:translateX(400px)}}}
 @media(max-width:760px){.hero .wrap,.style{grid-template-columns:minmax(0,1fr)}.hero{padding-top:8px}header.top small{display:none}}
+.remix{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 14px}.remix .btn{background:#ff2e88;color:#fff;border-color:#ff7ab5}
 .prog{display:flex;align-items:center;gap:10px;margin-top:8px}.prog[hidden]{display:none}
 .pbar{flex:1;height:18px;background:#000;border:2px inset #444;padding:2px}
 .pbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#9dff00 0 10px,transparent 10px 13px);transition:width .35s}
@@ -283,6 +284,7 @@ footer b{color:#ff2e88}
   </div>
   <div class="theme">
     <h2>Dream up a theme</h2>
+    <div class="remix"><button class="btn" id="remix">↻ remix my room</button><span class="note">New colours, lighting and picks every tap.</span></div>
     <p class="note" data-local="Type any look you like. Your room gets recoloured and your picks swap to match.">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
     <div class="chips" id="themeIdeas"></div>
     <div class="go"><input id="themeIn" maxlength="120" placeholder="For example: Spider-Man at night, cottagecore, football match day" aria-label="Your theme"><button class="btn" id="themeGo">Restyle my room</button><button class="btn ghost" id="themeOff" hidden>Back to my room</button></div>
@@ -398,7 +400,7 @@ const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
   const sv=r.picks.filter(p=>S.saved.includes(p.name)),tot=(sv.length?sv:r.picks.filter(p=>p.priority==='must')).reduce((a,p)=>a+p.price,0);
   $('tot').textContent=sv.length?`${sv.length} saved · about ${cur()}${tot} total`:`Biggest-impact picks total about ${cur()}${tot}`;
   $('more').hidden=(r.local?!r.pool?.length:!SAMPLE)||r.example||!shots.length||!!r.theme;
-  $('themeOff').hidden=!r.theme;$('kick').textContent=r.theme?'Your dream theme':r.example?'Example room · your style':'Your style';
+  $('themeOff').hidden=!r.theme;$('kick').textContent=r.theme?(r.theme.remix?'Remix '+r.theme.remix:'Your dream theme'):r.example?'Example room · your style':'Your style';
   show3d();saveLast()};
 $('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;drawRes()}});
 $('picks').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const n=b.dataset.s;S.saved=S.saved.includes(n)?S.saved.filter(x=>x!==n):[...S.saved,n];drawRes()});
@@ -911,7 +913,7 @@ Reply with only JSON: {"name":max 40 chars,"why":one sentence why it suits this 
     const old=p.name;p.name=String(o.name).slice(0,60);p.why=String(o.why||'').slice(0,160);p.price=Math.max(0,Math.round(+o.price||0));p.query=String(o.query||o.name).slice(0,90);
     if(p.place)p.place.name=p.name;S.saved=S.saved.filter(n=>n!==old);busy=false;drawRes();openPick(p)}
   catch(e){busy=false;btn.textContent=e&&e.code==='rate_limited'?'Busy, try soon':'Try again';sw.querySelectorAll('button').forEach(x=>x.disabled=false)}};
-const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night;
+const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=S.res?.theme?.light||{};
   g.add(new THREE.HemisphereLight(n?'#5a6a9a':'#dfe8ff',n?'#1a1410':'#6a5a4a',n?.12:.45));
   // daylight through the first window, casting shadows across the room
   const win=R.windows[0];
@@ -921,12 +923,14 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night;
   else if(!n){const sun=new THREE.DirectionalLight('#fff1dc',1);sun.position.set(W+2,H+3,-1);sun.target.position.set(W/2,0,D/2);g.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
     const sc=sun.shadow.camera,M=Math.max(W,D);sc.left=-M;sc.right=M;sc.top=M;sc.bottom=-M}
   // ceiling light
-  const cl=new THREE.PointLight('#ffe7c4',n?.35:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
+  const cl=new THREE.PointLight(TL.ceil||'#ffe7c4',n?.35:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
   // lamps glow warm, stronger at night; the first one casts shadows
   let k=0;const all=R.items.concat((S.res?.picks||[]).filter(shown).map(p=>p.place));
-  all.forEach(it=>{if(k>=4)return;if(it.type==='lamp'||it.type==='floorlamp'){const l=new THREE.PointLight('#ffc98a',n?1.4:.5,4.5,1.6);l.position.set(it.x,it.y+it.h*.78,it.z);
+  all.forEach(it=>{if(k>=4)return;if(it.type==='lamp'||it.type==='floorlamp'){const l=new THREE.PointLight(TL.lamp||'#ffc98a',n?1.4:.5,4.5,1.6);l.position.set(it.x,it.y+it.h*.78,it.z);
       if(k===0&&n){l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.002}g.add(l);k++}
     if(it.type==='strip'&&n){const l=new THREE.PointLight(it.color,.6,3,2);l.position.set(it.x,it.y-.1,it.z+.2);g.add(l);k++}});
+  // a remix's glow lights wash colour along the top of the walls
+  (TL.glow||[]).slice(0,2).forEach((c,i)=>{const l=new THREE.PointLight(c,n?1.1:.45,Math.max(W,D)*1.3,1.4);l.position.set(i?W-.25:.25,H-.3,i?D*.7:D*.3);g.add(l)});
   V.scene.background=new THREE.Color(n?'#05050a':'#0b0b0c')};
 const floorTex=c=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
   for(let i=0;i<8;i++){for(let j=0;j<3;j++){const off=(i%2)*170+j*341;x.fillStyle=shade(c,.9+((i*7+j*3)%5)*.04);x.fillRect(off%512,i*64+1,340,62);x.fillRect(off%512-512,i*64+1,340,62)}
@@ -1078,6 +1082,52 @@ $('themeGo').addEventListener('click',themeGo);
 $('rebuild').addEventListener('click',()=>buildLayout(true));
 $('themeIn').addEventListener('keydown',e=>{if(e.key==='Enter')themeGo()});
 $('themeOff').addEventListener('click',()=>{const r=S.res;if(!r?.orig)return;r.style=r.orig.style;r.picks=r.orig.picks;r.orig=null;r.theme=null;S.saved=[];$('themeMsg').textContent='';drawRes()});
+
+// ---- remix my room: a new colour scheme, lighting mood and matching picks on every tap (runs on the phone, no cost) ----
+// [name, palette (main, second, accent, deep), wall, lamp light, ceiling light, glow lights, mood words, lighting pick [name, search, price], two extras [name, category, price, search, why]]
+const LOOKS=[
+ ['Neon arcade',['#ff2e88','#00e5ff','#7b2cff','#111111'],'#1d1830','#ff6ad5','#b9a3ff',['#ff2e88','#00e5ff'],'loud, glowing and made for late nights',['RGB smart LED strip','RGB smart LED strip lights app',22],[['Arcade neon wall sign','Decor',40,'arcade neon sign LED','A glowing centrepiece for the wall'],['Hexagon light panels','Lighting',60,'hexagon LED light panels','Touch-controlled wall lights in any colour']]],
+ ['Sunset lounge',['#ff7a45','#ffb86b','#d6336c','#4a1942'],'#f7d9c4','#ff9c5a','#ffd2a6',['#ff7a45'],'warm, golden and relaxed',['Sunset projection lamp','sunset projection lamp',20],[['Rattan pendant shade','Lighting',35,'rattan pendant light shade plug in','Throws warm patterned light'],['Terracotta planter set','Plants',28,'terracotta planters set','Earthy pots that suit the warm tones']]],
+ ['Cosy cabin',['#7a4b2a','#c8a27a','#2f5d3a','#efe6d8'],'#e9dcc8','#ffb066','#ffd9a8',[],'wood, wool and warm light',['Edison bulb string lights','edison bulb string lights warm',25],[['Faux fur throw','Comfort',35,'faux fur throw blanket','Instant cabin cosiness'],['Plaid throw pillow covers','Bedding',20,'plaid pillow covers','Classic cabin pattern']]],
+ ['Ocean calm',['#2f7fa8','#9fd3e6','#f2e3c6','#183a52'],'#e6f1f5','#fff3dd','#e6f4ff',['#6ec6e6'],'cool, airy and calm',['Ocean wave projector','ocean wave projector light',30],[['Rope storage basket','Storage',28,'cotton rope storage basket','Beachy storage for blankets'],['Sea glass vase set','Decor',22,'blue glass vase set','Catches the light like water']]],
+ ['Forest den',['#2f5d3a','#7fa46a','#c9b48a','#4a3424'],'#dfe6d6','#ffd08a','#f2ffe6',['#7fa46a'],'green, leafy and grounded',['Leaf shadow lamp','leaf shadow projection lamp',28],[['Faux hanging ivy vines','Plants',18,'fake hanging ivy vines','Fills a bare wall with green'],['Moss wall art','Decor',45,'preserved moss wall art','Real-looking greenery that needs no care']]],
+ ['Midnight luxe',['#14141c','#3b2a5c','#c9a227','#e8e2d0'],'#2a2633','#ffcf7a','#e8d8ff',['#c9a227'],'dark, moody and a little fancy',['Gold arc floor lamp','gold arc floor lamp',70],[['Velvet cushion covers','Bedding',24,'velvet cushion covers','Rich texture for a dark palette'],['Gold frame mirror','Decor',55,'gold round wall mirror','Bounces light around a dark room']]],
+ ['Pastel cloud',['#ffc8dd','#bde0fe','#cdb4db','#fefae0'],'#fbeff5','#ffe3f1','#f4ecff',['#ffafcc','#a2d2ff'],'soft, dreamy and light',['Cloud LED lamp','cloud LED lamp',30],[['Fluffy heart cushion','Comfort',18,'fluffy heart cushion','Cute, soft and on palette'],['Pastel storage drawers','Storage',45,'pastel plastic storage drawers','Tidy storage that matches']]],
+ ['Y2K chatroom',['#ff6fd8','#9dff00','#7ac7ff','#c0c0c0'],'#efe6ff','#ff9bf0','#d6f7ff',['#ff6fd8','#9dff00'],'chrome, glitter and 2000s pop',['Lava lamp','lava lamp',30],[['Inflatable chair','Comfort',35,'inflatable chair clear','The most 2000s seat there is'],['Butterfly wall decals','Decor',15,'holographic butterfly wall decals','Holographic sparkle for the walls']]],
+ ['Japandi calm',['#f4f1ea','#c8a97e','#2b2b2b','#8a9a7b'],'#f1ede4','#ffe2b8','#fff7ea',[],'clean, natural and quiet',['Paper lantern lamp','paper lantern table lamp',35],[['Bamboo bath mat runner','Decor',25,'bamboo floor runner','Natural texture underfoot'],['Ceramic vase set','Decor',30,'matte ceramic vase set','Simple shapes for a calm shelf']]],
+ ['Red devils matchday',['#c8102e','#111111','#fbe122','#ffffff'],'#efe8e8','#ffd6a0','#fff0f0',['#c8102e'],'red, bold and match-ready',['Red LED corner lamp','red LED corner floor lamp',40],[['Football stadium print set','Decor',30,'football stadium prints set','Big-match energy for the walls'],['Scarf display hanger','Decor',15,'scarf display hanger wall','Shows off your scarves']]],
+ ['Desert boho',['#c97b4a','#e9d8b4','#7a8b5c','#b5543a'],'#f3e6d3','#ffbe7a','#ffe7c6',[],'sandy, woven and laid-back',['Rattan table lamp','rattan table lamp',38],[['Macrame wall hanging','Decor',25,'macrame wall hanging','Woven texture above the bed'],['Pampas grass bunch','Plants',20,'pampas grass dried','Soft, fluffy, no watering']]],
+ ['Space station',['#0b0f2e','#4b2a8a','#00b3ff','#e0e0ff'],'#1a1d3a','#9fd8ff','#cfd8ff',['#4b2a8a','#00b3ff'],'deep blue with starry glow',['Galaxy star projector','galaxy star projector',35],[['Moon lamp','Lighting',25,'3D moon lamp','A glowing moon for the shelf'],['Astronaut figure','Decor',20,'astronaut figurine','Fun detail for the desk']]],
+ ['Cherry cola',['#7b1e2b','#e0b0a5','#2b1a1a','#f2d8b5'],'#f3e3dc','#ffb38a','#ffe2d1',['#7b1e2b'],'deep red, retro and warm',['Mushroom lamp','retro mushroom table lamp',35],[['Checkered rug','Decor',45,'checkered rug','Retro pattern underfoot'],['Wavy mirror','Decor',40,'wavy wall mirror','A playful shape for the wall']]],
+ ['Monochrome studio',['#111111','#f5f5f5','#8a8a8a','#3a3a3a'],'#f2f2f2','#fff1dd','#ffffff',[],'black, white and sharp',['Black arc floor lamp','black arc floor lamp',60],[['Black and white art prints','Decor',25,'black and white art prints set','Graphic, gallery-style walls'],['Metal grid wall panel','Storage',30,'metal grid wall panel','Clip up photos and small stuff']]],
+ ['Matcha cafe',['#a3b18a','#f1ede3','#588157','#dad7cd'],'#eef0e6','#ffe0b0','#f6fff0',[],'soft green, cream and fresh',['Mushroom glass lamp','glass mushroom lamp',30],[['Wavy checkered rug','Decor',45,'green checkered rug','Fun pattern in sage and cream'],['Plant shelf ladder','Plants',35,'ladder plant shelf','Shows off a little plant collection']]],
+ ['Gamer red alert',['#e10600','#111111','#3a3a3a','#ff8c00'],'#201a1a','#ff5a3c','#ffd0c0',['#e10600','#ff8c00'],'black and red with battle-station glow',['Smart light bars pair','smart RGB light bars',45],[['Headset stand RGB','Gaming',25,'RGB headset stand','A glowing home for your headset'],['Gaming wall shelf','Storage',30,'gaming controller wall shelf','Puts controllers and games on display']]]];
+const REMIX_KIT=[['{1} bedding set','Bedding',45,'must','{1} duvet cover set','The bed is the biggest patch of colour, so it sets the whole look'],
+ ['{2} throw pillow covers','Bedding',20,'nice','{2} throw pillow covers','Repeats the second colour across the bed or sofa'],['{3} area rug','Decor',55,'must','{3} area rug','Grounds the room in the new colours'],
+ ['{1} blackout curtains','Comfort',35,'nice','{1} blackout curtains','Frames the window in the main colour'],['{2} knit throw blanket','Comfort',30,'nice','{2} chunky knit throw blanket','Soft texture in the second colour'],
+ ['{4} wall art prints','Decor',25,'nice','{4} wall art prints set','Takes the palette up onto the walls'],['{3} desk mat','Desk',18,'nice','{3} desk mat','Carries the colours onto your desk'],
+ ['{2} storage baskets','Storage',28,'nice','{2} storage baskets','Hides clutter and adds colour'],['{w} peel-and-stick wallpaper','Decor',35,'splurge','{w} peel and stick wallpaper','Renter-friendly way to get the new wall colour']];
+// a made-up look from colour rules, so remixing never runs out
+const wildLook=()=>{const h=Math.floor(Math.random()*360),k=Math.floor(Math.random()*3),hs=[[h,(h+30)%360,(h+330)%360],[h,(h+180)%360,(h+20)%360],[h,(h+120)%360,(h+240)%360]][k];
+  const p=[fromHsl(hs[0],.55,.45),fromHsl(hs[1],.45,.72),fromHsl(hs[2],.6,.5),fromHsl(hs[0],.35,.18)],dark=Math.random()<.3;
+  return [`Wildcard ${colourName(p[0])} and ${colourName(p[2])}`.replace(/\b\w/,x=>x.toUpperCase()),p,dark?mix(p[3],'#222222',.2):mix(p[1],'#ffffff',.6),mix(p[2],'#ffc98a',.5),mix(p[1],'#ffffff',.6),[p[2]],
+    ['an analogous','a contrasting','a triad'][k]+' mix, fresh every time',['Smart colour bulbs','smart RGB light bulbs',25],[['Colour-block wall art','Decor',25,colourName(p[0])+' '+colourName(p[2])+' wall art','Shows off the new colours together'],['Accent floor cushion','Comfort',30,colourName(p[2])+' floor cushion','Extra seating in the accent colour']]]};
+const remix=()=>{const r=S.res;if(!r)return;const uk=S.region==='uk',m=$('themeMsg');
+  // go through every look in a shuffled order before any repeats; every fourth tap is a brand-new wildcard
+  S.rx=S.rx||{order:[],n:0};const rx=S.rx;rx.n++;if(!rx.order.length)rx.order=LOOKS.map((_,i)=>i).sort(()=>Math.random()-.5).filter(i=>i!==rx.last);
+  let L;if(rx.n%4===0)L=wildLook();else{rx.last=rx.order.shift();L=LOOKS[rx.last]}
+  const[name,cols,wall,lamp,ceil,glow,mood,lp,extra]=L,nm=cols.map(colourName),fill=s=>s.replace(/\{(\d)\}/g,(_,i)=>nm[i-1]).replace('{w}',colourName(wall)),cap=s=>s.replace(/^./,x=>x.toUpperCase());
+  const hasDesk=r.room?.items?.some(i=>i.type==='desk'||i.type==='table');
+  let kit=REMIX_KIT.filter(k=>hasDesk||k[1]!=='Desk').sort(()=>Math.random()-.5).slice(0,6).map(([n,c,pr,pri,q,why])=>({name:cap(fill(n)).slice(0,40),why,category:c,price:pr,priority:pri,query:fill(q)}));
+  kit=[{name:lp[0],why:`Sets the ${name.toLowerCase()} lighting mood`,category:'Lighting',price:lp[2],priority:'must',query:lp[1]},...extra.map(([n,c,pr,q,why])=>({name:n,why,category:c,price:pr,priority:'nice',query:q})),...kit]
+    .map(p=>({...p,price:Math.round((uk?p.price*.9:p.price)*(.9+Math.random()*.2))}));
+  const pal=cols.map(c=>({name:cap(colourName(c)),hex:c}));
+  const c=clean({style:{name,summary:`Remix ${rx.n}: ${mood}. ${pal.slice(0,3).map(p=>p.name.toLowerCase()).join(', ')} with ${glow.length?'coloured glow lighting':'warm lighting'}. Tap Remix again for a different look.`,palette:pal},seen:r.seen,gaps:r.gaps,picks:kit});
+  if(!r.orig)r.orig={style:r.style,picks:r.picks};r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
+  const rec=[],R=r.room;if(R)R.items.forEach((it,i)=>{const k={bed:0,sofa:1,chair:2,beanbag:2,rug:2,curtain:0,throw:1}[it.type];if(k!==undefined)rec.push({i,color:cols[k]})});
+  r.theme={name,remix:rx.n,wall,floor:null,recolor:rec,add:[],light:{lamp,ceil,glow}};
+  m.textContent=`Remix ${rx.n}: "${name}". New colours, lighting and picks are in the 3D room below.`;drawRes()};
+$('remix').addEventListener('click',remix);
 
 // ---- start ----
 const start=d=>{if(LOCAL)document.querySelectorAll('[data-local]').forEach(e=>{const t=e.dataset.local;if(e.querySelector('b')){const[a,...b]=t.split('. ');e.innerHTML='<b>'+esc(a)+'.</b> '+esc(b.join('. '))}else e.textContent=t});if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}

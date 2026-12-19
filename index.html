@@ -1428,7 +1428,7 @@ const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{
   lights(g,R);if(V.r)V.r.shadowMap.needsUpdate=true;
   // labels
   const lay=$('labels');lay.innerHTML='';V.labels=V.items.map(o=>{const el=document.createElement('button');const p=o.userData.pick;el.className=p?'lab':'lab own';
-    if(p){el.style.setProperty('--c',catColor(p.category));el.innerHTML=`<i></i>${esc(p.name.length>22?p.name.slice(0,21)+'…':p.name)}<em>${p.price?cur()+p.price:''}</em>`;el.onclick=()=>openPick(p)}
+    if(p){el.style.setProperty('--c',catColor(p.category));el.innerHTML=`<i></i>${esc(p.name.length>22?p.name.slice(0,21)+'…':p.name)}`;el.onclick=()=>openPick(p)}
     else{el.textContent=o.userData.name;el.onclick=()=>showOwn(o.userData.name)}
     // width from the text, so labels that are hidden can still be checked for overlap
     el.hidden=true;lay.appendChild(el);return {el,obj:o,w:Math.min(172,26+el.textContent.length*7.8)}});
@@ -1499,8 +1499,7 @@ const stepFx=now=>{const A=V.anim;if(!A)return;if(A.t0===null)A.t0=now;// start 
 const glitch=()=>{const st=$('stage');if(!st||calm.matches)return;st.classList.remove('glitch');void st.offsetWidth;st.classList.add('glitch');setTimeout(()=>st.classList.remove('glitch'),750)};
 
 const drawLegend=()=>{const cats=[...new Set((S.res?.picks||[]).filter(p=>p.place).map(p=>p.category))];
-  const sum=c=>(S.res?.picks||[]).filter(p=>p.place&&p.category===c).reduce((a,p)=>a+p.price,0);
-  $('legend').innerHTML=cats.map(c=>`<button data-c="${esc(c)}" aria-pressed="${!V.hideCat.has(c)}" style="--c:${catColor(c)}"><i></i>${esc(c)} · ${cur()}${sum(c)}</button>`).join('')+
+  $('legend').innerHTML=cats.map(c=>`<button data-c="${esc(c)}" aria-pressed="${!V.hideCat.has(c)}" style="--c:${catColor(c)}"><i></i>${esc(c)}</button>`).join('')+
     `<button data-own="1" aria-pressed="${V.ownLabels}"><i style="background:#9a9a92"></i>Your stuff</button><button data-ba="1" aria-pressed="${!V.before}">${V.before?'Before':'After'}</button><button data-night="1" aria-pressed="${V.night}">${V.night?'Night':'Day'}</button>`};
 $('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.night){V.night=!V.night;const R=S.res?.room;if(R?.opts)R.opts.mood=V.night?(R.opts.mood&&MOODS[R.opts.mood][2]?R.opts.mood:'night'):'day';build3();return}

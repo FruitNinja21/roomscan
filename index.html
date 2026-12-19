@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RoomScan picks</title>
+<title>RoomScan: scan your room, walk it in 3D, remix the look</title>
+<meta name="description" content="Free room scanner that runs on your phone. Snap your bedroom or dorm, walk around it in 3D, remix the colours and lighting, and get shopping picks that fit.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="RoomScan">
+<meta property="og:title" content="RoomScan: scan your room, walk it in 3D">
+<meta property="og:description" content="Free, runs on your phone. Remix the colours and lighting and get picks that fit your room.">
+<meta property="og:url" content="https://fruitninja21.github.io/roomscan/"><meta property="og:image" content="https://fruitninja21.github.io/roomscan/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://fruitninja21.github.io/roomscan/og.png">
+<meta name="theme-color" content="#0b0b0c"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="A room scanner that turns photos of your bedroom or dorm into personalised shopping picks. Upload pictures, choose a budget and goal, and Claude names your style, spots what is already there and suggests products with store links. It also builds a simple 3D model of the room to orbit or walk through, and can restyle it in any theme you type. Like an interior design quiz or a virtual room makeover advisor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
@@ -1006,8 +1014,9 @@ const startFx=()=>{const kind=V.fx;V.fx=null;if(!kind||calm.matches||!V.items?.l
   list.sort((a,b)=>(a.userData.pick?1:0)-(b.userData.pick?1:0));
   const drops=list.map((o,i)=>({o,y:o.position.y,d:i*(kind==='build'?.07:.06)}));drops.forEach(t=>{t.o.position.y=t.y+2.6;t.o.scale.setScalar(.001)});
   let cam=null;if(kind==='build'&&orbit){const tg=V.ctl.target,p=V.cam.position,dx=p.x-tg.x,dz=p.z-tg.z;cam={tg:tg.clone(),r:Math.hypot(dx,dz),a:Math.atan2(dz,dx),y:p.y}}
-  V.anim={t0:performance.now(),drops,cam,n:0,dur:(drops[drops.length-1].d+.75)*1000+(cam?400:0)};$('labels').classList.add('fxhide');V.dirty=true};
-const stepFx=now=>{const A=V.anim;if(!A)return;const t=(now-A.t0)/1000;let done=true;
+  V.anim={t0:null,drops,cam,n:0,dur:(drops[drops.length-1].d+.75)*1000+(cam?400:0)};$('labels').classList.add('fxhide');V.dirty=true};
+const stepFx=now=>{const A=V.anim;if(!A)return;if(A.t0===null)A.t0=now;// start the clock on the first frame drawn, so a slow first frame skips nothing
+  const t=(now-A.t0)/1000;let done=true;
   const out=x=>1+2.70158*Math.pow(x-1,3)+1.70158*Math.pow(x-1,2);// a little overshoot, like it lands
   A.drops.forEach(d=>{const k=Math.max(0,Math.min(1,(t-d.d)/.6));if(k<1)done=false;d.o.position.y=d.y+2.6*(1-k)*(1-k);d.o.scale.setScalar(Math.max(.001,out(k)))});
   if(A.cam){const k=Math.min(1,t/((A.dur/1000)*.9)),e=1-Math.pow(1-k,3);if(k<1)done=false;const a=A.cam.a-2.2*(1-e),r=A.cam.r*(1+.5*(1-e)),y=A.cam.y*(1+.9*(1-e));
@@ -1212,6 +1221,8 @@ const shareCard=async()=>{const r=S.res;if(!r)return;const b=$('shareBtn');b.dis
 $('shareBtn').addEventListener('click',shareCard);
 
 // ---- start ----
+// save the scanner and 3D files on the phone for fast repeat visits (website only)
+if(LOCAL&&location.protocol==='https:'&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const start=d=>{if(LOCAL)document.querySelectorAll('[data-local]').forEach(e=>{const t=e.dataset.local;if(e.querySelector('b')){const[a,...b]=t.split('. ');e.innerHTML='<b>'+esc(a)+'.</b> '+esc(b.join('. '))}else e.textContent=t});if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
   if(d&&d.res){S.res=d.res;S.saved=d.saved||[];S.budget=d.budget||'mix';S.goals=d.goals||S.goals;S.region=d.region||'us';$('region').value=S.region}
   if(d&&d.extra)$('extra').value=d.extra;

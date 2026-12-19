@@ -6,7 +6,7 @@
 <title>RoomScan: scan your room, walk it in 3D, remix the look</title>
 <meta name="description" content="Free room scanner that runs on your phone. Snap your bedroom or dorm, walk around it in 3D, remix the colours and lighting, and get shopping picks that fit.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="RoomScan">
-<meta property="og:title" content="RoomScan: scan your room, walk it in 3D">
+<meta property="og:title" content="Room kinda boring? Scan it, walk it in 3D, fix it">
 <meta property="og:description" content="Free, runs on your phone. Remix the colours and lighting and get picks that fit your room.">
 <meta property="og:url" content="https://fruitninja21.github.io/roomscan/"><meta property="og:image" content="https://fruitninja21.github.io/roomscan/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -238,7 +238,7 @@ html{scroll-padding-top:56px}
 .vrow.two{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}.vrow.two label{flex:1 1 200px}.vrow.two select{width:100%;min-height:40px}
 .xtra{flex:1 1 200px}.xtra summary{cursor:pointer;color:#ff7ab5;font:18px VT323,monospace;padding:8px 0;list-style:none}.xtra summary::-webkit-details-marker{display:none}.xtra textarea{width:100%;min-height:64px;margin-top:4px}
 .scanrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.scanrow #status{color:#333;font-size:13px}
-.scanrow #scan:not(:disabled){animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:3px 3px 0 #000,0 0 18px rgba(157,255,0,.8)}}
+.scanrow #scan{position:relative}.scanrow #scan::after{content:"";position:absolute;inset:-4px;border-radius:inherit;box-shadow:0 0 18px rgba(157,255,0,.85);opacity:0;pointer-events:none}.scanrow #scan:not(:disabled)::after{animation:pulse 1.6s ease-in-out infinite;will-change:opacity}@keyframes pulse{50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.scanrow #scan{animation:none!important}}
 @media(max-width:760px){.hero .steps{display:none}.vibe .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.vibe .chips button{flex:none;white-space:nowrap}.hero h1{margin-top:4px}
  .scanrow{position:sticky;bottom:0;z-index:5;background:#c0c0c0;margin:0 -10px -10px;padding:10px;border-top:2px solid #888}}
@@ -280,76 +280,179 @@ html{scroll-padding-top:56px}
 .btn.cam.done{background:#c0c0c0;border-color:#eee}
 .th{position:relative}.th.bad img{outline:3px solid #ffb000;outline-offset:-3px}
 .th .qw{position:absolute;left:2px;top:2px;max-width:calc(100% - 26px);overflow:hidden;white-space:nowrap;background:#ffb000;color:#000;font:12px/1 VT323,monospace;padding:2px 3px;pointer-events:none}
+
+/* tidy upload panel */
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick small{grid-column:1/-1}
+.pick .btn{justify-content:center;width:100%;padding:0 10px;font-size:15px}
+.pick #camBtn[hidden]+input+#fileBtn{grid-column:1/-1}
+.pick .btn.ghost{background:#e0e0e0;color:#000;border:2px outset #fff}
+.drop.has svg{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;overflow:visible;padding-top:6px}
+.th img{width:100%;height:auto;aspect-ratio:1}
+.th button{width:24px;height:24px;top:-6px;right:-6px;font-size:14px}
+.th .tl{font-size:14px!important;white-space:nowrap}
+@media(max-width:760px){.drop svg{max-height:150px;object-fit:cover}.thumbs{grid-template-columns:repeat(3,1fr)}}
+
+/* ===== y2k chat room ===== */
+.drop.chat{background:linear-gradient(180deg,#5b5f66,#2b2d31 60px,#1b1c1f);border:1px solid #000;box-shadow:inset 0 1px 0 #9aa0a8,0 0 0 2px #111,6px 6px 0 #000;color:#d6d6d0;border-radius:10px!important;padding:32px 10px 10px;gap:8px}
+.drop.chat::before{content:"RoomScan Chat - #roomscan (6 online)";background:linear-gradient(90deg,#3b0a2a,#7a1050 55%,#2a2c30);border-radius:8px 8px 0 0;height:28px}
+.drop.chat::after{color:#fff}
+.menubar{display:flex;gap:14px;font:12px Verdana,sans-serif;color:#cfd3d8;padding:0 4px 4px;border-bottom:1px solid #000;box-shadow:0 1px 0 #555}
+.menubar span:first-letter{text-decoration:underline}.menubar em{margin-left:auto;font-style:normal;color:#9dff00}
+.chatgrid{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:8px}
+.log{background:#000;border:2px inset #444;border-radius:4px;padding:10px 12px;display:grid;gap:12px;align-content:start;font:14px/1.45 Verdana,Tahoma,sans-serif;color:#e8e8e2;min-height:300px}
+.log .sys{color:#7a7a74;font:13px "Courier New",monospace}
+.m>b{color:#ff2e88}.m.you>b{color:#5aa9ff}
+.m .kw{color:#9dff00}
+.m>.pick,.m>.thumbs,.m>.chips,.m>.vrow{margin-top:8px}
+.log .chips{display:flex;flex-wrap:wrap;gap:6px}
+.log .chips button{min-height:34px;padding:0 10px;font-size:13px;border-radius:4px!important;background:#1b1c1f;color:#d6d6d0;border:1px solid #555}
+.log .chips button[aria-pressed=true]{background:#ff2e88!important;color:#fff!important;border-color:#ff7ab5!important}
+.log .pick small{color:#8a8a84;font-size:12px}
+.log select{min-height:38px;width:100%;border-radius:4px!important}
+.log .vrow.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.drop.chat .btn{border-radius:6px!important;background:linear-gradient(180deg,#f4f5f7,#b9bdc4);color:#000;border:1px solid #000;box-shadow:inset 0 1px 0 #fff,2px 2px 0 #000;text-transform:none}
+.drop.chat .btn.cam,.drop.chat #scan{background:linear-gradient(180deg,#d4ff70,#7ccf00)!important;border:1px solid #000!important}
+.drop.chat #scan:disabled{background:linear-gradient(180deg,#9aa38c,#6c7462)!important;color:#2a2a2a}
+.drop.chat .scanrow{background:transparent}
+.drop.chat .scanrow #status{color:#9dff00;font-family:"Courier New",monospace}
+.users{background:#0c0c0e;border:2px inset #444;border-radius:4px;padding:8px;font:13px Verdana,sans-serif}
+.users h4{margin:0 0 6px;font:18px VT323,monospace;color:#9dff00;font-weight:400}
+.users ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.users li{color:#cfcfc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.users li::before{content:"● ";color:#9dff00}
+.users li.op{color:#ff2e88}.users li.me{color:#5aa9ff;font-weight:700}.users li.away::before{color:#ffb000}
+.typing{color:#8a8a84;font:italic 12px Verdana,sans-serif}
+.typing i{animation:dot 1s infinite;font-style:normal}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes dot{50%{opacity:.2}}
+@media(prefers-reduced-motion:no-preference){.m.pop{animation:pop .35s ease-out both}@keyframes pop{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:760px){.chatgrid{grid-template-columns:1fr}.users{display:none}.menubar span:nth-child(n+3){display:none}.log{min-height:0;padding:8px 10px}
+ .drop.chat .scanrow{background:#1b1c1f;margin:0 -10px -10px;border-top:1px solid #000;border-radius:0 0 10px 10px}}
+
+.log .xtra summary{font:13px Verdana,sans-serif;color:#ff7ab5;padding:10px 0}
+.log .chips{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}.log .chips button{flex:none}
+.log{min-height:220px}
+@media(max-width:760px){.log .vrow.two{grid-template-columns:1fr}}
+
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ts{color:#6d6d68;font:12px "Courier New",monospace}
+.say{grid-column:1;display:flex;gap:6px}
+.say input{flex:1;min-width:0;min-height:40px;background:#fff;color:#000;border:2px inset #888;border-radius:3px;padding:0 10px;font:14px Verdana,sans-serif}
+.say .btn{min-height:40px!important;padding:0 14px!important}
+.log{max-height:560px;overflow-y:auto;scrollbar-color:#555 #000}
+.chatgrid{grid-template-rows:auto auto}.users{grid-row:1/3;grid-column:2}
+@media(max-width:760px){.log{max-height:none;overflow:visible}.say input{font-size:16px}}
+
+/* smoothness */
+html{scroll-behavior:smooth}
+body::after{will-change:transform;transform:translateZ(0)}
+button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.chips button,.gal a{transition:transform .12s ease,filter .12s ease,background-color .15s ease}
+.btn:hover,.chips button:hover{filter:brightness(1.08)}
+.log .chips button:active{transform:scale(.96)}
+.ticker .tk{will-change:transform}
+.log{overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+@media(max-width:760px){.hero .wrap>div:first-child{display:contents}.hero .wrap{gap:12px}.hero h1,.hero p,.badges{order:1}.hero h1{margin-bottom:0}.hero p{margin:0;font-size:14px}.badges{margin:0}.drop{order:2}.gal{order:3;margin-top:4px}}
+
+/* phone polish */
+@media(max-width:760px){
+ header.top .wrap{padding-block:8px}.logo{font-size:24px!important}.logo i{width:18px;height:18px}
+ .ticker{font-size:15px}
+ .hero{padding:12px 0 20px}
+ .hero h1{font-size:38px!important;line-height:.98;margin-top:2px}
+ .hero h1 br{display:block}
+ .hero p{font-size:14px;line-height:1.5;color:#a8a8a0}
+ .badges{gap:5px;flex-wrap:nowrap}.badges li{font-size:14px!important;padding:3px 6px 2px!important;white-space:nowrap;box-shadow:none}
+ .drop.chat{padding:30px 6px 6px;border-radius:8px!important;box-shadow:0 0 0 2px #111,4px 4px 0 #000}
+ .drop.chat::before{content:"#roomscan · 6 online";height:26px;font-size:12px}
+ .menubar{display:none}
+ .log{padding:10px;gap:14px;font-size:14.5px;border-width:1px}
+ .log .ts{display:none}
+ .log .sys{font-size:12px}
+ .log .pick{grid-template-columns:1.3fr 1fr}
+ .log .pick .btn{min-height:46px;font-size:14px;line-height:1.15;padding:0 8px}
+ .log .pick small{font-size:12px;line-height:1.45}
+ .log .chips{gap:6px}.log .chips button{min-height:38px;font-size:13.5px}
+ .thumbs{gap:6px}.th .tl{font-size:13px!important}
+ .say{gap:6px}.say input{min-height:44px}.say .btn{min-height:44px!important}
+ .drop.chat .scanrow{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin:0 -6px -6px;padding:8px;border-radius:0 0 8px 8px;box-shadow:0 -6px 14px rgba(0,0,0,.5)}
+ .drop.chat .scanrow .btn{width:100%;justify-content:center;min-height:48px;font-size:15px}
+ .drop.chat .scanrow #status{grid-column:1/-1;font-size:12px;line-height:1.3}
+ .gal figcaption{font-size:12px}
+}
+
+@media(max-width:760px){
+ .hero h1{font-size:clamp(28px,8.6vw,38px)!important}
+ .badges{flex-wrap:wrap}.badges li{font-size:13px!important}
+ .log #budget{display:grid!important;grid-template-columns:1fr 1fr}.log #budget button{width:100%}
+ .drop.chat .scanrow .btn{white-space:nowrap;font-size:14px;padding:0 6px}
+}
+
+.h-ph{display:none}.hero h1 em{font-style:normal;color:#ff2e88;text-shadow:0 0 8px rgba(255,46,136,.45),3px 3px 0 #000}
+@media(min-width:761px){.hero h1{font-size:clamp(40px,5.2vw,66px)}}
+@media(max-width:760px){.h-pc{display:none}.h-ph{display:inline}}
+
+/* privacy + mobile chat app */
+.m.priv span{color:#9dff00}
+.lock{position:absolute;top:7px;right:74px;z-index:2;font:11px Verdana,sans-serif;color:#9dff00;background:#000;border:1px solid #2f5a00;padding:1px 6px;border-radius:3px}
+@media(max-width:760px){
+ .hero .wrap>div:first-child{display:block}
+ .hero .wrap>div:first-child>*:not(.gal){display:none}
+ .hero .wrap>div:first-child{order:3}
+ .hero{padding:0 0 16px}
+ .hero .wrap{padding-inline:0;gap:16px}
+ .ticker{display:none}
+ .drop.chat{order:1;border-radius:0!important;box-shadow:none;border-left:0;border-right:0;min-height:calc(100svh - 46px);display:flex;flex-direction:column;padding:28px 0 0;gap:0}
+ .drop.chat::before{border-radius:0;left:0;right:0;top:0}
+ .drop.chat::after{top:4px}
+ .lock{top:5px;right:70px}
+ .chatgrid{flex:1;display:flex;flex-direction:column;gap:0}
+ .log{flex:1;border:0;border-radius:0;padding:12px 12px 16px;gap:12px;background:#050506}
+ .say{padding:8px;background:#141416;border-top:1px solid #000}
+ .drop.chat .scanrow{margin:0;border-radius:0;position:sticky;bottom:0}
+ .gal{padding-inline:16px}
+ .log .pick small{display:block;margin-top:2px}
+}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap"><span class="logo"><i></i>RoomScan</span><small>online · #roomscan</small></div></header>
-<div class="ticker" aria-hidden="true"><div class="tk"><span>★ walk ur room in 3D ★ remix the look ★ free picks that fit ur space ★ no sign-up ★ photos stay on ur phone ★ share ur room ★&nbsp;</span><span>★ walk ur room in 3D ★ remix the look ★ free picks that fit ur space ★ no sign-up ★ photos stay on ur phone ★ share ur room ★&nbsp;</span></div></div>
+<div class="ticker" aria-hidden="true"><div class="tk"><span>★ is ur room boring? ★ walk ur room in 3D ★ remix the look ★ free picks that fit ur space ★ no sign-up ★ photos stay on ur phone ★ share ur room ★&nbsp;</span><span>★ is ur room boring? ★ walk ur room in 3D ★ remix the look ★ free picks that fit ur space ★ no sign-up ★ photos stay on ur phone ★ share ur room ★&nbsp;</span></div></div>
 
 <section class="hero"><div class="wrap">
   <div>
-    <h1>Scan your room.<br>Walk it in 3D.<span class="cur" aria-hidden="true">_</span></h1>
-    <p>Snap a few photos. RoomScan reads your style, builds a 3D room you can walk around, lets you remix the look, and finds picks that fit your space and budget.</p>
-    <ol class="steps"><li><b>1</b>add ur room pics</li><li><b>2</b>pick a budget + vibe</li><li><b>3</b>hit scan, walk round ur room in 3D</li><li><b>4</b>remix it till u love it</li></ol>
+    <h1><span class="h-pc">Room kinda boring?<br><em>Learn how to improve it.</em></span><span class="h-ph">Scan your room.<br>Walk it in 3D.</span><span class="cur" aria-hidden="true">_</span></h1>
+    <p><span class="h-pc">Snap a few photos and RoomScan builds your room in 3D so you can walk round it. See what&#39;s holding it back, remix the colours and lighting, and get picks that fit your space and budget.</span><span class="h-ph">Snap a few photos. RoomScan reads your style, builds a 3D room you can walk around, lets you remix the look, and finds picks that fit your space and budget.</span></p>
     <ul class="badges"><li>FREE</li><li>NO SIGN-UP</li><li>PHOTOS STAY ON UR PHONE</li></ul>
     <figure class="gal" id="gal"><figcaption>&lt;RoomScan_bot&gt; one room, 3 remixes:</figcaption>
       <div><a href="#" data-g><img src="look-cabin.jpg" alt="Room remixed as Cosy cabin" loading="lazy" width="480" height="300"><span>cosy cabin</span></a><a href="#" data-g><img src="look-gamer.jpg" alt="Room remixed as Gamer red alert" loading="lazy" width="480" height="300"><span>gamer red alert</span></a><a href="#" data-g><img src="look-ocean.jpg" alt="Room remixed as Ocean calm" loading="lazy" width="480" height="300"><span>ocean calm</span></a></div></figure>
   </div>
-  <div class="drop" id="drop">
-    <svg viewBox="0 0 400 230" aria-hidden="true">
-      <defs>
-        <linearGradient id="yw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a0f4a"/><stop offset=".55" stop-color="#3b1360"/><stop offset="1" stop-color="#14306b"/></linearGradient>
-        <linearGradient id="yf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2a86"/><stop offset="1" stop-color="#2a1250"/></linearGradient>
-        <linearGradient id="ych" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c9cbd6"/><stop offset=".5" stop-color="#7d8094"/><stop offset="1" stop-color="#e9eaf2"/></linearGradient>
-        <linearGradient id="yb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fe3ff" stop-opacity=".95"/><stop offset="1" stop-color="#1f7bd6" stop-opacity=".85"/></linearGradient>
-        <linearGradient id="yl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient>
-        <linearGradient id="ys" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9dff00" stop-opacity="0"/><stop offset=".5" stop-color="#9dff00" stop-opacity=".55"/><stop offset="1" stop-color="#9dff00" stop-opacity="0"/></linearGradient>
-        <radialGradient id="yg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff4fd8" stop-opacity=".55"/><stop offset="1" stop-color="#ff4fd8" stop-opacity="0"/></radialGradient>
-        <pattern id="ygrid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#9dff00" stroke-opacity=".12"/></pattern>
-      </defs>
-      <rect width="400" height="230" fill="url(#yw)"/>
-      <path d="M0 172 L400 172 L400 230 L0 230Z" fill="url(#yf)"/>
-      <path d="M0 200 L400 200 M0 186 L400 186 M80 172 L40 230 M170 172 L160 230 M250 172 L270 230 M330 172 L370 230" stroke="#ff4fd8" stroke-opacity=".25"/>
-      <g fill="#d8ff6a" opacity=".9"><path d="M30 26l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/><path d="M372 30l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" transform="scale(.9) translate(30 0)"/><circle cx="210" cy="20" r="2"/><circle cx="250" cy="44" r="1.5"/><circle cx="120" cy="14" r="1.5"/><circle cx="300" cy="18" r="2"/></g>
-      <g><rect x="196" y="28" width="58" height="76" rx="2" fill="#ff4fd8"/><rect x="200" y="32" width="50" height="68" fill="#1b0b33"/><text x="225" y="58" fill="#9dff00" font-family="VT323,monospace" font-size="15" text-anchor="middle">LUV</text><text x="225" y="74" fill="#6fe3ff" font-family="VT323,monospace" font-size="15" text-anchor="middle">2K</text><circle cx="225" cy="88" r="6" fill="none" stroke="#ff9a3c" stroke-width="2"/></g>
-      <g stroke="#ff9ae6" stroke-width="1.5" stroke-dasharray="2 4" opacity=".85"><path d="M282 22v112M290 22v108M298 22v114M306 22v110M314 22v116M322 22v108M330 22v112"/></g>
-      <rect x="278" y="18" width="58" height="5" fill="url(#ych)"/>
-      <rect x="18" y="128" width="150" height="8" rx="2" fill="url(#ych)"/><rect x="26" y="136" width="6" height="38" fill="#7d8094"/><rect x="154" y="136" width="6" height="38" fill="#7d8094"/>
-      <g><path d="M40 70 Q38 64 46 63 L108 63 Q116 64 114 70 L118 120 Q118 128 110 128 L44 128 Q36 128 36 120Z" fill="url(#yb)" stroke="#bdf3ff" stroke-width="2"/>
-        <rect x="50" y="72" width="54" height="38" rx="5" fill="#0b1630"/><rect x="54" y="76" width="46" height="30" rx="3" fill="#123a5c"/>
-        <text x="58" y="88" fill="#9dff00" font-family="VT323,monospace" font-size="10">BRB :)</text><text x="58" y="100" fill="#ff9ae6" font-family="VT323,monospace" font-size="10">a/s/l?</text>
-        <path d="M48 70 Q60 66 72 68" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none"/>
-        <rect x="58" y="116" width="38" height="5" rx="2" fill="#bdf3ff" opacity=".7"/></g>
-      <rect x="128" y="120" width="26" height="8" rx="2" fill="#ff4fd8"/><rect x="130" y="114" width="10" height="7" rx="2" fill="#c9cbd6"/>
-      <g><circle cx="146" cy="106" r="26" fill="url(#yg)"/><path d="M140 126 L152 126 L150 120 L142 120Z" fill="url(#ych)"/><path d="M142 120 L139 92 Q146 84 153 92 L150 120Z" fill="url(#yl)" opacity=".9"/>
-        <circle cx="145" cy="110" r="3" fill="#ffe14f"/><ellipse cx="147" cy="99" rx="3" ry="4" fill="#ffe14f"/><path d="M139 92 Q146 82 153 92" fill="url(#ych)"/></g>
-      <g stroke="#bdf3ff" stroke-width="2" fill="#6fe3ff" fill-opacity=".55"><ellipse cx="236" cy="171" rx="40" ry="7" fill="#000" fill-opacity=".3" stroke="none"/>
-        <rect x="212" y="118" width="48" height="40" rx="16"/><path d="M216 132h40M215 145h42" stroke-opacity=".7"/>
-        <rect x="200" y="140" width="72" height="28" rx="14" fill-opacity=".65"/><path d="M206 154h60" stroke-opacity=".7"/>
-        <rect x="196" y="132" width="20" height="38" rx="10" fill-opacity=".75"/><rect x="256" y="132" width="20" height="38" rx="10" fill-opacity=".75"/>
-        <path d="M201 140v-2M261 140v-2" stroke="#fff"/><path d="M218 124q6-4 14-4" stroke="#fff" fill="none"/></g>
-      <g><rect x="356" y="84" width="22" height="88" rx="2" fill="url(#ych)"/><g fill="#1b0b33"><rect x="359" y="88" width="16" height="7"/><rect x="359" y="98" width="16" height="7"/><rect x="359" y="108" width="16" height="7"/><rect x="359" y="118" width="16" height="7"/><rect x="359" y="128" width="16" height="7"/><rect x="359" y="138" width="16" height="7"/><rect x="359" y="148" width="16" height="7"/><rect x="359" y="158" width="16" height="7"/></g>
-        <g fill="#ff4fd8"><rect x="373" y="90" width="2" height="3"/><rect x="373" y="110" width="2" height="3"/><rect x="373" y="140" width="2" height="3"/></g></g>
-      <g transform="rotate(-18 110 194)"><circle cx="110" cy="194" r="14" fill="url(#ych)"/><circle cx="110" cy="194" r="14" fill="none" stroke="#ff4fd8" stroke-opacity=".6" stroke-width="3"/><circle cx="110" cy="194" r="3" fill="#2a1250"/></g>
-      <rect x="168" y="190" width="12" height="22" rx="3" fill="#9dff00"/><rect x="170" y="193" width="8" height="6" fill="#0b1630"/>
-      <rect width="400" height="230" fill="url(#ygrid)"/>
-      <g class="beam"><rect x="0" y="0" width="60" height="230" fill="url(#ys)"/><rect x="29" y="0" width="2" height="230" fill="#9dff00"/></g>
-      <path d="M12 12h18M12 12v18M388 12h-18M388 12v18M12 218h18M12 218v-18M388 218h-18M388 218v-18" stroke="#9dff00" stroke-width="3" fill="none"/>
-      <rect x="250" y="204" width="134" height="14" fill="#000" stroke="#9dff00"/><rect x="252" y="206" width="84" height="10" fill="#9dff00" class="bar"/><text x="252" y="200" fill="#9dff00" font-family="VT323,monospace" font-size="14">scanning room... 62%</text>
-    </svg>
-    <div class="pick">
-      <label class="btn cam" for="cam" id="camBtn" hidden>📷 <span id="camTxt">Shot 1: far wall</span></label>
-      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
-      <label class="btn" for="file" id="fileBtn">Add photos</label>
-      <input id="file" type="file" accept="image/*" multiple hidden>
-      <small data-local="Stand in the doorway and take 4 photos in this order: 1 the far wall, 2 the right wall, 3 the left wall, 4 turn round to the door side. Lights on, phone level, wide shots.">Up to 6 photos. Take wide shots from each corner, with the lights on.</small>
-    </div>
-    <div class="thumbs" id="thumbs"></div>
-    <div class="vibe">
-      <div class="vrow"><h3>Budget per item</h3><div class="chips" id="budget"></div></div>
-      <div class="vrow"><h3>More of</h3><div class="chips" id="goal"></div></div>
-      <div class="vrow two"><label><h3>Shopping in</h3><select id="region" aria-label="Shopping country"><option value="us">United States ($)</option><option value="uk">United Kingdom (£)</option></select></label>
-        <details class="xtra"><summary>+ anything else?</summary><textarea id="extra" placeholder="For example: I love Pokémon, no drilling allowed, small desk"></textarea></details></div>
+  <div class="drop chat" id="drop"><span class="lock" aria-hidden="true">🔒 private</span>
+    <div class="menubar" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Rooms</span><span>Help</span><em>#roomscan</em></div>
+    <div class="chatgrid">
+      <div class="log" id="log" aria-live="polite">
+        <div class="sys">*** you have joined #roomscan<br>*** topic: room kinda boring? learn how to improve it 🛋️</div>
+        <div class="m bot"><b>RoomScan_bot:</b> <span>yo 👋 send me pics of ur room and i'll build it in 3D so u can walk round it</span>
+          <div class="pick">
+            <label class="btn cam" for="cam" id="camBtn" hidden>📷 <span id="camTxt">1: far wall</span></label>
+            <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+            <label class="btn" for="file" id="fileBtn">Add photos</label>
+            <input id="file" type="file" accept="image/*" multiple hidden>
+            <small data-local="tip: stand in the doorway. 1 far wall, 2 right wall, 3 left wall, 4 turn round to the door. lights on, phone level, wide shots.">tip: up to 6 photos. wide shots from each corner, lights on.</small>
+          </div></div>
+        <div class="m bot priv"><b>RoomScan_bot:</b> <span id="privTxt">🔒 ur pics are only used to read ur room. we never save or share them.</span></div>
+        <div class="m you" id="mPics" hidden><b>you:</b> <span id="picsTxt">sent pics</span><div class="thumbs" id="thumbs"></div></div>
+        <div class="m bot" data-s hidden><b>RoomScan_bot:</b> <span>nice room 😎 how much per item?</span><div class="chips" id="budget"></div></div>
+        <div class="m bot" data-s hidden><b>RoomScan_bot:</b> <span>what do u want more of? pick a few</span><div class="chips" id="goal"></div></div>
+        <div class="m bot" data-s hidden><b>RoomScan_bot:</b> <span>where do u shop?</span>
+          <div class="vrow"><select id="region" aria-label="Shopping country"><option value="us">United States ($)</option><option value="uk">United Kingdom (£)</option></select></div></div>
+        <div class="m bot" data-s hidden><b>RoomScan_bot:</b> <span>anything else i should know? type it below (fave shows, teams, no drilling...) or just hit <b class="kw">scan my room</b> 👇</span></div>
+        <div class="typing" id="typing" hidden>RoomScan_bot is typing<i>.</i><i>.</i><i>.</i></div>
+      </div>
+      <form class="say" id="say"><label for="sayIn" class="vh">Tell RoomScan_bot anything else</label><input id="sayIn" autocomplete="off" maxlength="200" placeholder="type a message… e.g. i love Pokémon, small desk"><button class="btn" type="submit">Send</button><textarea id="extra" hidden></textarea></form>
+      <aside class="users" aria-label="People in the room"><h4>online (6)</h4><ul><li class="op">@RoomScan_bot</li><li class="me">you</li><li>cosy_cabin_x</li><li>gamer_red</li><li>ocean_calm</li><li class="away">sk8r_boi99</li></ul></aside>
     </div>
     <div class="go scanrow"><button class="btn" id="scan" disabled>Scan my room</button><button class="btn ghost" id="demo">See an example</button><span id="status" role="status">Add at least one photo to start.</span></div>
   </div>
@@ -443,15 +546,24 @@ let QBLUR=35;
 const checkShots=async()=>{const qs=await Promise.all(shots.map(shotQ));const els=$('thumbs').querySelectorAll('.th');
   qs.forEach((q,i)=>{const el=els[i];if(!el)return;el.classList.toggle('bad',!!q);let w=el.querySelector('.qw');if(q&&!w){w=document.createElement('span');w.className='qw';el.appendChild(w)}if(w){w.hidden=!q;w.textContent=q==='dark'?'dark':'blurry'}});
   const bad=qs.filter(Boolean).length;if(bad&&!busy)$('status').textContent=`${shots.length} photo${shots.length>1?'s':''} ready. ${bad} look${bad>1?'':'s'} ${qs.includes('dark')&&!qs.includes('blurry')?'dark':qs.includes('blurry')&&!qs.includes('dark')?'blurry':'dark or blurry'}: retake for a better room (lights on, hold still).`};
-const WALLTXT=['Shot 1: far wall','Shot 2: right wall','Shot 3: left wall','Shot 4: door side','Add an extra shot','Add an extra shot'];
+const WALLTXT=['1: far wall','2: right wall','3: left wall','4: door side','extra shot','extra shot'];
 const drawCam=()=>{const b=$('camBtn');if(!b)return;b.hidden=!(LOCAL&&matchMedia('(pointer:coarse)').matches)||shots.length>=6;$('camTxt').textContent=WALLTXT[shots.length]||'';
-  $('fileBtn').textContent=b.hidden?'Add photos':'or pick from gallery';$('fileBtn').classList.toggle('ghost',!b.hidden);b.classList.toggle('done',shots.length>=4)};
+  $('fileBtn').textContent=b.hidden?'Add photos':'gallery';$('fileBtn').classList.toggle('ghost',!b.hidden);b.classList.toggle('done',shots.length>=4)};
 $('cam').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+const now=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).toLowerCase().replace(' ','');
+const stamp=m=>{if(m.querySelector('.ts'))return;const t=document.createElement('time');t.className='ts';t.textContent='['+now()+'] ';m.prepend(t)};
+document.querySelectorAll('#log .m:not([hidden])').forEach(stamp);
+const say=(who,txt)=>{const m=document.createElement('div');m.className='m '+who+' pop';m.innerHTML=`<b>${who==='you'?'you:':'RoomScan_bot:'}</b> <span>${esc(txt)}</span>`;stamp(m);$('log').insertBefore(m,$('typing'));$('log').scrollTop=1e6;return m};
+$('say').addEventListener('submit',e=>{e.preventDefault();const v=$('sayIn').value.trim();if(!v)return;$('sayIn').value='';const x=$('extra');x.value=(x.value?x.value+'. ':'')+v;say('you',v);
+  const t=$('typing');t.hidden=false;$('log').appendChild(t);setTimeout(()=>{t.hidden=true;say('bot',['got it 👍 i\'ll work that in','noted ✍️','say less 😎 adding that to ur picks'][Math.floor(Math.random()*3)])},matchMedia('(prefers-reduced-motion:reduce)').matches?0:600)});
+const flow=()=>{const n=shots.length,mp=$('mPics');if(!mp)return;mp.hidden=!n;$('picsTxt').textContent=n?`*sent ${n} pic${n>1?'s':''}*`:'';
+  if(!n||flow.on)return;flow.on=1;const q=[...document.querySelectorAll('#log [data-s][hidden]')],t=$('typing'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const next=()=>{const m=q.shift();if(!m){t.hidden=true;return}t.hidden=false;setTimeout(()=>{m.hidden=false;stamp(m);m.classList.add('pop');t.parentNode.appendChild(t);t.parentNode.scrollTop=1e6;next()},rm?0:450)};next()};
 const drawThumbs=()=>{
   [...$('thumbs').querySelectorAll('img')].forEach(i=>URL.revokeObjectURL(i.src));
-  $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}">${LOCAL?`<span class="tl">${['1 Far wall','2 Right','3 Left','4 Door side','5 Extra','6 Extra'][i]}</span>`:''}<button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
-  $('scan').disabled=!shots.length||busy;
-  $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`+(LOCAL&&shots.length<4&&!$('camBtn').hidden?` Next: ${WALLTXT[shots.length].replace(/^Shot \d: /,'')}.`:''):'Add at least one photo to start.';drawCam();checkShots()};
+  $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}">${LOCAL?`<span class="tl">${['1 far wall','2 right','3 left','4 door','5 extra','6 extra'][i]}</span>`:''}<button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
+  $('scan').disabled=!shots.length||busy;$('drop').classList.toggle('has',shots.length>0);flow();
+  $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`+(LOCAL&&shots.length<4&&!$('camBtn').hidden?` Next: ${WALLTXT[shots.length].replace(/^\d: /,'')}.`:''):'Add at least one photo to start.';drawCam();checkShots()};
 $('file').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){shots.splice(+b.dataset.x,1);drawThumbs()}});
 const drop=$('drop');
@@ -603,7 +715,7 @@ $('more').addEventListener('click',()=>scan(true));
 
 // ---- on-device scan: used on the public website, where Claude is not available. Runs on the visitor's own phone; photos never leave it ----
 const LOCAL=!window.claude;
-drawCam();
+drawCam();if(LOCAL)$('privTxt').textContent='🔒 no stealing ur pics. the scan runs right here on ur device. nothing gets uploaded, saved or shared, ever.';
 const OD={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',ssd:'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'};
 let SSD=null;
 const loadSSD=()=>SSD||(SSD=(async()=>{if(!window.tf)await addScript(OD.tf);if(!window.cocoSsd)await addScript(OD.ssd);return cocoSsd.load({base:'lite_mobilenet_v2'})})().catch(e=>{SSD=null;throw e}));
@@ -1342,7 +1454,7 @@ $('shareBtn').addEventListener('click',shareCard);
 if(LOCAL&&location.protocol==='https:'&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const start=d=>{if(LOCAL)document.querySelectorAll('[data-local]').forEach(e=>{const t=e.dataset.local;if(e.querySelector('b')){const[a,...b]=t.split('. ');e.innerHTML='<b>'+esc(a)+'.</b> '+esc(b.join('. '))}else e.textContent=t});if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
   if(d&&d.res){S.res=d.res;S.saved=d.saved||[];S.budget=d.budget||'mix';S.goals=d.goals||S.goals;S.region=d.region||'us';$('region').value=S.region}
-  if(d&&d.extra){$('extra').value=d.extra;$('extra').closest('details').open=true}
+  if(d&&d.extra){$('extra').value=d.extra}
   if(!S.region){S.region=/GB|IE/i.test(navigator.language||'')||/Europe\/(London|Dublin)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')?'uk':'us';$('region').value=S.region}drawChips();drawThumbs();drawRes();
   if(S.resumed){const m=$('msg');m.hidden=false;m.innerHTML='';const t=document.createElement('span');t.textContent=`Welcome back. Here's your last scan from ${new Date(S.resumed).toLocaleDateString()}. `;
     const b=document.createElement('button');b.className='btn ghost';b.textContent='Start a new scan';b.onclick=()=>{try{localStorage.removeItem('rs-last')}catch(e){}S.res=null;m.hidden=true;drawRes();scrollTo({top:0,behavior:'smooth'})};

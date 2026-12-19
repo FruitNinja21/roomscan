@@ -415,6 +415,23 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
  .gal{padding-inline:16px}
  .log .pick small{display:block;margin-top:2px}
 }
+
+/* phone declutter */
+.topic{display:none}
+@media(max-width:760px){
+ .topic{display:block;font:34px/1 VT323,monospace;color:#9dff00;text-shadow:0 0 8px rgba(157,255,0,.4);padding:6px 0 2px}
+ .topic em{display:block;font-style:normal;color:#ff2e88;text-shadow:0 0 8px rgba(255,46,136,.4)}
+ .log .sys{display:none}
+ .log .pick small{display:none}
+ .drop.chat::before{content:"#roomscan"}
+ .drop.none .say{display:none}
+ .drop.none .scanrow{grid-template-columns:1fr}
+ .drop.none #scan{display:none}
+ .drop.none .scanrow #status{display:none}
+ .drop.chat .scanrow #demo{background:transparent;color:#d6d6d0;border:1px solid #555;box-shadow:none}
+ .log{gap:14px}
+ .m.priv{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -429,11 +446,12 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
     <figure class="gal" id="gal"><figcaption>&lt;RoomScan_bot&gt; one room, 3 remixes:</figcaption>
       <div><a href="#" data-g><img src="look-cabin.jpg" alt="Room remixed as Cosy cabin" loading="lazy" width="480" height="300"><span>cosy cabin</span></a><a href="#" data-g><img src="look-gamer.jpg" alt="Room remixed as Gamer red alert" loading="lazy" width="480" height="300"><span>gamer red alert</span></a><a href="#" data-g><img src="look-ocean.jpg" alt="Room remixed as Ocean calm" loading="lazy" width="480" height="300"><span>ocean calm</span></a></div></figure>
   </div>
-  <div class="drop chat" id="drop"><span class="lock" aria-hidden="true">🔒 private</span>
+  <div class="drop chat none" id="drop"><span class="lock" aria-hidden="true">🔒 private</span>
     <div class="menubar" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Rooms</span><span>Help</span><em>#roomscan</em></div>
     <div class="chatgrid">
       <div class="log" id="log" aria-live="polite">
-        <div class="sys">*** you have joined #roomscan<br>*** topic: room kinda boring? learn how to improve it 🛋️</div>
+        <div class="topic"><span>room kinda boring?</span> <em>learn how to improve it.</em></div>
+        <div class="sys">*** you have joined #roomscan<span class="tp"><br>*** topic: room kinda boring? learn how to improve it 🛋️</span></div>
         <div class="m bot"><b>RoomScan_bot:</b> <span>yo 👋 send me pics of ur room and i'll build it in 3D so u can walk round it</span>
           <div class="pick">
             <label class="btn cam" for="cam" id="camBtn" hidden>📷 <span id="camTxt">1: far wall</span></label>
@@ -562,7 +580,7 @@ const flow=()=>{const n=shots.length,mp=$('mPics');if(!mp)return;mp.hidden=!n;$(
 const drawThumbs=()=>{
   [...$('thumbs').querySelectorAll('img')].forEach(i=>URL.revokeObjectURL(i.src));
   $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}">${LOCAL?`<span class="tl">${['1 far wall','2 right','3 left','4 door','5 extra','6 extra'][i]}</span>`:''}<button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
-  $('scan').disabled=!shots.length||busy;$('drop').classList.toggle('has',shots.length>0);flow();
+  $('scan').disabled=!shots.length||busy;$('drop').classList.toggle('has',shots.length>0);$('drop').classList.toggle('none',!shots.length);flow();
   $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`+(LOCAL&&shots.length<4&&!$('camBtn').hidden?` Next: ${WALLTXT[shots.length].replace(/^\d: /,'')}.`:''):'Add at least one photo to start.';drawCam();checkShots()};
 $('file').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){shots.splice(+b.dataset.x,1);drawThumbs()}});
@@ -715,7 +733,7 @@ $('more').addEventListener('click',()=>scan(true));
 
 // ---- on-device scan: used on the public website, where Claude is not available. Runs on the visitor's own phone; photos never leave it ----
 const LOCAL=!window.claude;
-drawCam();if(LOCAL)$('privTxt').textContent='🔒 no stealing ur pics. the scan runs right here on ur device. nothing gets uploaded, saved or shared, ever.';
+drawCam();if(LOCAL)$('privTxt').textContent=matchMedia('(max-width:760px)').matches?'🔒 ur pics never leave ur phone. nothing gets uploaded or saved, ever.':'🔒 no stealing ur pics. the scan runs right here on ur device. nothing gets uploaded, saved or shared, ever.';
 const OD={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',ssd:'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'};
 let SSD=null;
 const loadSSD=()=>SSD||(SSD=(async()=>{if(!window.tf)await addScript(OD.tf);if(!window.cocoSsd)await addScript(OD.ssd);return cocoSsd.load({base:'lite_mobilenet_v2'})})().catch(e=>{SSD=null;throw e}));

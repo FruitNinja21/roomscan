@@ -432,6 +432,8 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
  .log{gap:14px}
  .m.priv{font-size:13px}
 }
+
+#fixBox.warn>summary{background:#ffb000;color:#000;border-color:#000}#fixBox.warn>summary b{color:#000}
 </style>
 </head>
 <body>
@@ -623,7 +625,9 @@ const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
   $('sname').textContent=r.style.name;$('ssum').textContent=r.style.summary;
   $('pal').innerHTML=r.style.palette.map(c=>`<span style="background:${c.hex}" title="${esc(c.name)}"></span>`).join('');
   $('palk').innerHTML=r.style.palette.map(c=>`<span>${esc(c.name)}</span>`).join('');
-  $('fixSum').textContent=r.local?`Spotted ${r.seen.length} things · ${r.gaps.length} ideas`:`What we spotted · ${r.gaps.length} ideas`;if(r.local&&r.facts)$('seen').innerHTML=seenEdit(r);else{$('addSeen').hidden=$('addHint').hidden=true;$('seen').innerHTML=r.seen.map(s=>`<li>${esc(s)}</li>`).join('')}
+  const BIGT=['bed','sofa','desk','wardrobe','dresser','bookcase'],few=r.local&&!(r.room?.items||[]).some(i=>BIGT.includes(i.type));
+  $('fixSum').textContent=few?'⚠ missed something? add it here':r.local?`Spotted ${r.seen.length} things · ${r.gaps.length} ideas`:`What we spotted · ${r.gaps.length} ideas`;
+  $('fixBox').classList.toggle('warn',!!few);if(few&&!r._fixOpened){r._fixOpened=1;$('fixBox').open=true}if(r.local&&r.facts)$('seen').innerHTML=seenEdit(r);else{$('addSeen').hidden=$('addHint').hidden=true;$('seen').innerHTML=r.seen.map(s=>`<li>${esc(s)}</li>`).join('')}
   $('gaps').innerHTML=r.gaps.map(s=>`<li>${esc(s)}</li>`).join('');
   const cats=['all',...new Set(r.picks.map(p=>p.category))];if(!cats.includes(S.filter))S.filter='all';
   $('filt').innerHTML=cats.map(c=>`<button data-f="${esc(c)}" aria-pressed="${S.filter===c}">${c==='all'?'All':esc(c)}</button>`).join('');
@@ -689,7 +693,7 @@ const guessRoom=r=>{const W=3.6,D=4.2,cols=(r.style?.palette||[]).map(c=>c.hex);
     else if(WALLTYPES.includes(type)){x=[1.8,W,0][fl%3]||W/2;z=[0,1.8,2][fl++%3];y=1.3}
     else{const s=wall.shift();if(!s)return;[x,z,rot]=s}
     items.push({name:String(name).slice(0,40),type,x,z,y,w,d,h,rot,color:c})});
-  if(!items.some(i=>i.type==='bed'))items.push({name:'Bed',type:'bed',x:W-.6,z:1.1,y:0,w:1,d:2,h:.55,rot:0,color:cols[0]||'#2f3b66'});
+
   return cleanRoom({w:W,d:D,h:2.5,wall:'#d9d3e3',floor:'#9a7b5f',door:{wall:'s',at:.3},windows:[{wall:'n',at:.5,w:1.3}],items,guess:true})};
 // ask Claude for JSON; tolerant of code fences, extra text and answers cut short
 const parseJSON=t=>{t=String(t||'').replace(/```(json)?/g,'');const i=t.indexOf('{');if(i<0)throw {message:'no json'};t=t.slice(i);
@@ -768,7 +772,7 @@ const analysePhoto=async(model,blob)=>{const url=URL.createObjectURL(blob),im=ne
   const win=findWindow(wx.getImageData(0,0,ws,wh).data,ws,wh);levels(cx,c.width,c.height);
   // whole photo, then two overlapping halves so smaller things are found too
   const dets=[],tall=c.height>c.width,L=tall?c.height:c.width,part=Math.round(L*.6);
-  const add=(ds,ox,oy,tile)=>{const here={};ds.forEach(d=>{if(d.score<(tile?.45:.28))return;here[d.class]=(here[d.class]||0)+1;if(here[d.class]>(dets.filter(x=>x.class===d.class).length))dets.push({...d,bbox:[d.bbox[0]+ox,d.bbox[1]+oy,d.bbox[2],d.bbox[3]]})})};
+  const add=(ds,ox,oy,tile)=>{const here={};ds.forEach(d=>{if(d.score<Math.max(tile?.45:.3,BIGMIN[d.class]||0))return;here[d.class]=(here[d.class]||0)+1;if(here[d.class]>(dets.filter(x=>x.class===d.class).length))dets.push({...d,bbox:[d.bbox[0]+ox,d.bbox[1]+oy,d.bbox[2],d.bbox[3]]})})};
   add(await model.detect(c,25,.28),0,0,false);
   if(dets.length<6)for(const o of[0,L-part]){const t=document.createElement('canvas');t.width=tall?c.width:part;t.height=tall?part:c.height;t.getContext('2d').drawImage(c,tall?0:-o,tall?-o:0);add(await model.detect(t,20,.45),tall?0:o,tall?o:0,true)}
   const sw=64,sh=Math.max(16,Math.round(64*c.height/c.width)),s=document.createElement('canvas');s.width=sw;s.height=sh;
@@ -842,6 +846,8 @@ const localPicks=(h,need=12)=>{const uk=S.region==='uk',fill=s=>s.replace(/\{acc
   if(fan)[['{f} poster set','Decor',22,'must','{f} poster set'],['{f} LED night light','Lighting',25,'must','{f} LED night light'],['{f} throw blanket','Comfort',30,'nice','{f} throw blanket']].forEach(([n,c,pr,pri,q])=>all.push({sc:20,ok:true,p:{name:cap(n.replace('{f}',fan)).slice(0,40),why:`Because you love ${fan}`.slice(0,120),category:c,price:Math.round(uk?pr*.9:pr),priority:pri,query:q.replace('{f}',fan)}}));
   all.sort((a,b)=>(b.ok-a.ok)||(b.sc-a.sc));return all.map(x=>x.p)};
 // what the photos show, kept so people can fix it: counts, colours and where each thing sat in which photo
+// big furniture needs a confident hit: a blanket or a sofa is often mistaken for a bed
+const BIGMIN={bed:.55,couch:.5,'dining table':.5,refrigerator:.55,toilet:.6,tv:.45,oven:.6,sink:.6};
 const readRoom=photos=>{const cnt={},col={},spots=[];photos.forEach((p,pi)=>{const here={};p.dets.forEach(d=>{if(!COCO[d.cls])return;here[d.cls]=(here[d.cls]||0)+1;if(!col[d.cls]&&d.color)col[d.cls]=d.color;
       spots.push({cls:d.cls,pi,cx:+d.cx.toFixed(3),bottom:+d.bottom.toFixed(3),fw:+d.fw.toFixed(3)})});Object.entries(here).forEach(([k,n])=>cnt[k]=Math.max(cnt[k]||0,n))});
   const avg=hs=>{hs=hs.filter(Boolean);if(!hs.length)return null;const s=[0,0,0];hs.forEach(x=>unhex(x).forEach((v,i)=>s[i]+=v));return rgbHex(...s.map(v=>v/hs.length))};
@@ -894,7 +900,6 @@ const localRoom=f=>{const h=factsOf(f),cnt=h.cnt,W=3.6,D=4.2,items=[],occ=[],seq
   const desk=items.find(i=>i.type==='desk'),chair=items.find(i=>i.type==='chair');
   if(desk&&chair){const r=desk.rot*Math.PI/180;chair.x=Math.max(.35,Math.min(W-.35,desk.x+Math.sin(r)*.6));chair.z=Math.max(.35,Math.min(D-.35,desk.z+Math.cos(r)*.6));chair.rot=desk.rot+180}
   const tv=items.find(i=>i.type==='tv');if(tv){tv.y=.5;items.push({name:'TV stand',type:'cabinet',x:tv.x,z:tv.z,y:0,w:1.1,d:.4,h:.5,rot:tv.rot,color:'#3a3330'})}
-  if(!items.some(i=>i.type==='bed')&&!cnt.couch)place('bed',null);
   const wins=(f.wins||[]).slice(0,3).map(o=>{const wl=seq[o.pi%4],[x,z]=at(wl,o.u,0);return {wall:wl,at:wl==='n'||wl==='s'?x/W:z/D,w:Math.max(.6,Math.min(2.2,o.fw*(wl==='n'||wl==='s'?W:D)*1.2))}});
   const wall=h.wall?(hsl(h.wall)[2]<.3?mix(h.wall,'#ffffff',.35):h.wall):'#d9d3e3';
   const R=cleanRoom({w:W,d:D,h:2.5,wall,floor:h.floor||'#9a7b5f',door:{wall:'s',at:.3},windows:wins.length?wins:[{wall:'n',at:.5,w:1.3}],items});if(R)R.local=true;return R};

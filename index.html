@@ -229,6 +229,19 @@ html{scroll-padding-top:56px}
 @media(min-width:1100px){.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:26px;align-items:start}
  .sL{position:sticky;top:62px;max-height:calc(100vh - 70px);overflow:auto;scrollbar-width:thin}.sL #stage{height:calc(100vh - 330px);min-height:380px}
  .sR .grid{grid-template-columns:minmax(0,1fr)}.sR .bar{flex-wrap:wrap}.sR .bar h2{width:100%}.sR #fixBox{margin-top:22px}}
+@media(min-width:761px){.hero .wrap{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:start}}
+.hero h1{font-size:clamp(40px,6.4vw,72px);line-height:.95;margin-top:18px}
+.drop .scanrow #scan{background:#9dff00;color:#000;border:2px outset #d4ff80}.drop .scanrow #scan:disabled{background:#8a9a70;color:#333}
+.vibe{background:#121214;border:2px inset #777;padding:10px 12px;display:grid;gap:10px;color:#d6d6d0}
+.vibe h3{margin:0 0 6px;font:20px/1 VT323,monospace;color:#9dff00}
+.vibe .chips button{min-height:36px;padding:0 11px;font-size:13px}
+.vrow.two{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}.vrow.two label{flex:1 1 200px}.vrow.two select{width:100%;min-height:40px}
+.xtra{flex:1 1 200px}.xtra summary{cursor:pointer;color:#ff7ab5;font:18px VT323,monospace;padding:8px 0;list-style:none}.xtra summary::-webkit-details-marker{display:none}.xtra textarea{width:100%;min-height:64px;margin-top:4px}
+.scanrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.scanrow #status{color:#333;font-size:13px}
+.scanrow #scan:not(:disabled){animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:3px 3px 0 #000,0 0 18px rgba(157,255,0,.8)}}
+@media(prefers-reduced-motion:reduce){.scanrow #scan{animation:none!important}}
+@media(max-width:760px){.hero .steps{display:none}.vibe .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.vibe .chips button{flex:none;white-space:nowrap}.hero h1{margin-top:4px}
+ .scanrow{position:sticky;bottom:0;z-index:5;background:#c0c0c0;margin:0 -10px -10px;padding:10px;border-top:2px solid #888}}
 .prog{display:flex;align-items:center;gap:10px;margin-top:8px}.prog[hidden]{display:none}
 .pbar{flex:1;height:18px;background:#000;border:2px inset #444;padding:2px}
 .pbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#9dff00 0 10px,transparent 10px 13px);transition:width .35s}
@@ -248,9 +261,9 @@ html{scroll-padding-top:56px}
 
 <section class="hero"><div class="wrap">
   <div>
-    <h1>Show us your room. Get picks that fit it.</h1>
-    <p>Add a few photos. RoomScan reads your style, spots what you already own and what is missing, builds a 3D model you can walk around in, then lines up products that suit your space and budget.</p>
-    <ol class="steps"><li><b>1</b>drop ur room pics below</li><li><b>2</b>pick a budget + vibe</li><li><b>3</b>get ur picks + walk round ur room in 3D</li></ol>
+    <h1>Scan your room.<br>Walk it in 3D.</h1>
+    <p>Snap a few photos. RoomScan reads your style, builds a 3D room you can walk around, lets you remix the look, and finds picks that fit your space and budget.</p>
+    <ol class="steps"><li><b>1</b>add ur room pics</li><li><b>2</b>pick a budget + vibe</li><li><b>3</b>hit scan, walk round ur room in 3D</li><li><b>4</b>remix it till u love it</li></ol>
   </div>
   <div class="drop" id="drop">
     <svg viewBox="0 0 400 230" aria-hidden="true">
@@ -300,17 +313,17 @@ html{scroll-padding-top:56px}
       <small data-local="Stand in the doorway and take 4 photos in this order: 1 the far wall, 2 the right wall, 3 the left wall, 4 turn round to the door side. Lights on, phone level, wide shots.">Up to 6 photos. Take wide shots from each corner, with the lights on.</small>
     </div>
     <div class="thumbs" id="thumbs"></div>
+    <div class="vibe">
+      <div class="vrow"><h3>Budget per item</h3><div class="chips" id="budget"></div></div>
+      <div class="vrow"><h3>More of</h3><div class="chips" id="goal"></div></div>
+      <div class="vrow two"><label><h3>Shopping in</h3><select id="region" aria-label="Shopping country"><option value="us">United States ($)</option><option value="uk">United Kingdom (£)</option></select></label>
+        <details class="xtra"><summary>+ anything else?</summary><textarea id="extra" placeholder="For example: I love Pokémon, no drilling allowed, small desk"></textarea></details></div>
+    </div>
+    <div class="go scanrow"><button class="btn" id="scan" disabled>Scan my room</button><button class="btn ghost" id="demo">See an example</button><span id="status" role="status">Add at least one photo to start.</span></div>
   </div>
 </div></section>
 
-<section class="opts"><div class="wrap">
-  <div><h3>Budget per item</h3><div class="chips" id="budget"></div></div>
-  <div><h3>What do you want more of?</h3><div class="chips" id="goal"></div></div>
-  <div><h3>Shopping in</h3>
-    <select id="region" aria-label="Shopping country"><option value="us">United States ($)</option><option value="uk">United Kingdom (£)</option></select></div>
-  <div><h3>Anything else? (optional)</h3><textarea id="extra" placeholder="For example: I love Pokémon, no drilling allowed, small desk"></textarea></div>
-  <div class="go"><button class="btn" id="scan" disabled>Scan my room</button><button class="btn ghost" id="demo">See an example</button><span id="status" role="status">Add at least one photo to start.</span></div>
-</div></section>
+
 
 <div class="wrap"><div class="msg" id="msg" hidden></div><div class="prog" id="prog" hidden><div class="pbar"><i id="progBar"></i></div><span id="progTxt">0%</span></div></div>
 
@@ -1281,7 +1294,7 @@ $('shareBtn').addEventListener('click',shareCard);
 if(LOCAL&&location.protocol==='https:'&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const start=d=>{if(LOCAL)document.querySelectorAll('[data-local]').forEach(e=>{const t=e.dataset.local;if(e.querySelector('b')){const[a,...b]=t.split('. ');e.innerHTML='<b>'+esc(a)+'.</b> '+esc(b.join('. '))}else e.textContent=t});if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}
   if(d&&d.res){S.res=d.res;S.saved=d.saved||[];S.budget=d.budget||'mix';S.goals=d.goals||S.goals;S.region=d.region||'us';$('region').value=S.region}
-  if(d&&d.extra)$('extra').value=d.extra;
+  if(d&&d.extra){$('extra').value=d.extra;$('extra').closest('details').open=true}
   if(!S.region){S.region=/GB|IE/i.test(navigator.language||'')||/Europe\/(London|Dublin)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||'')?'uk':'us';$('region').value=S.region}drawChips();drawThumbs();drawRes();
   if(S.resumed){const m=$('msg');m.hidden=false;m.innerHTML='';const t=document.createElement('span');t.textContent=`Welcome back. Here's your last scan from ${new Date(S.resumed).toLocaleDateString()}. `;
     const b=document.createElement('button');b.className='btn ghost';b.textContent='Start a new scan';b.onclick=()=>{try{localStorage.removeItem('rs-last')}catch(e){}S.res=null;m.hidden=true;drawRes();scrollTo({top:0,behavior:'smooth'})};

@@ -527,6 +527,7 @@ html[data-opt=b] #picks .card:last-child{border-bottom:0}
 html[data-opt=b] #picks .pri::before{content:"<RoomScan_bot> ";color:#ff2e88;font-family:VT323,monospace;font-size:16px}
 html[data-opt=b] #picks .card h3{font-size:16px}
 html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
+#stage.locked::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#9dff00;box-shadow:0 0 0 2px #000;pointer-events:none;z-index:5}
 </style>
 </head>
 <body>
@@ -580,7 +581,7 @@ html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
   <div class="style">
     <div><div class="kick" id="kick">Your style</div><h2 id="sname"></h2><p id="ssum"></p><div class="pal" id="pal"></div><div class="palk" id="palk"></div></div>
   </div>
-  <div class="rxbar"><button class="btn" id="remix">🎲 change it up</button><button class="btn ghost" id="shareBtn">⇪ share my room</button><button class="btn ghost" id="saveRoom" type="button">💾 save room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
+  <div class="rxbar"><button class="btn" id="remix">🎲 change it up</button><button class="btn ghost" id="shareBtn">⇪ share my room</button><button class="btn ghost" id="saveRoom" type="button">💾 save room</button><button class="btn ghost" id="rxBack" type="button" hidden>← last look</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
   <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
   <div class="split"><div class="sL">
   <div class="r3d" id="r3d" hidden>
@@ -744,7 +745,7 @@ const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
   const sv=r.picks.filter(p=>S.saved.includes(p.name)),tot=(sv.length?sv:r.picks.filter(p=>p.priority==='must')).reduce((a,p)=>a+p.price,0);
   $('tot').textContent=sv.length?`${sv.length} saved · about ${cur()}${tot} total`:`Biggest-impact picks total about ${cur()}${tot}`;
   $('more').hidden=(r.local?!r.pool?.length:!SAMPLE)||r.example||!shots.length||!!r.theme;
-  $('themeOff').hidden=!r.theme;$('kick').textContent=r.theme?(r.theme.remix?'Remix '+r.theme.remix:'Your dream theme'):r.example?'Example room · your style':'Your style';
+  $('themeOff').hidden=!r.theme;$('rxBack').hidden=!(r.theme&&S.rxHist&&S.rxHist.length);$('kick').textContent=r.theme?(r.theme.remix?'Look '+r.theme.remix:'Your dream theme'):r.example?'Example room · your style':'Your style';
   show3d();saveLast()};
 $('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;drawRes()}});
 $('picks').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const n=b.dataset.s;S.saved=S.saved.includes(n)?S.saved.filter(x=>x!==n):[...S.saved,n];drawRes()});
@@ -1116,7 +1117,7 @@ const localTheme=t=>{V.fx='picks';glitch();const r=S.res,R=r.room,uk=S.region===
   const pal=cols.map(c=>({name:colourName(c).replace(/^./,x=>x.toUpperCase()),hex:c}));
   const picks=THEME_KIT.map(([n,c,pr,pri,qq,why])=>({name:`${q.replace(/^./,x=>x.toUpperCase())} ${n}`.slice(0,40),why,category:c,price:Math.round(uk?pr*.9:pr),priority:pri,query:`${q} ${qq}`}));
   const c=clean({style:{name:T.slice(0,60),summary:`Your room restyled as ${t}: ${pal.slice(0,3).map(p=>p.name.toLowerCase()).join(', ')} tones, with picks to match. Every pick is placed in the 3D room below.`,palette:pal},seen:r.seen,gaps:r.gaps,picks});
-  if(!r.orig)r.orig={style:r.style,picks:r.picks};r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
+  if(!r.orig)r.orig={style:r.style,picks:r.picks};else if(r.theme){S.rxHist=(S.rxHist||[]).concat({style:r.style,picks:r.picks,theme:r.theme}).slice(-8)}r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
   const dark=hsl(cols[0])[2]<.3,rec=[];if(R)R.items.forEach((it,i)=>{const k={bed:0,sofa:1,chair:2,beanbag:1,rug:2,curtain:0,throw:1}[it.type];if(k!==undefined)rec.push({i,color:cols[k%cols.length]})});
   r.theme={name:t,wall:dark?mix(cols[0],'#222222',.3):mix(cols[1]||cols[0],'#ffffff',.55),floor:null,recolor:rec,add:[]};
   m.textContent=`Here's your room as "${t}". Every pick is placed and labelled in the 3D room below.`;drawRes()};
@@ -1286,7 +1287,9 @@ const init3=()=>{if(V.r)return;const st=$('stage');
   const ro3=new ResizeObserver(size);ro3.observe(st);size();
   let down=null;
   V.r.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,V.tyaw??V.yaw,V.tpitch??V.pitch,e.pointerId];$('hint3d').hidden=true});
-  addEventListener('pointermove',e=>{if(V.mode!=='walk'||!down||e.pointerId!==down[4])return;const k=2.4/st.clientWidth;V.tyaw=down[2]+(e.clientX-down[0])*k*1.4;V.tpitch=Math.max(-1.3,Math.min(1.2,down[3]+(e.clientY-down[1])*k*1.4));V.dirty=true});
+  addEventListener('mousemove',e=>{if(!locked()||V.mode!=='walk')return;V.tyaw=(V.tyaw??V.yaw)-e.movementX*.0022;V.tpitch=Math.max(-1.3,Math.min(1.2,(V.tpitch??V.pitch)-e.movementY*.0022));V.dirty=true});
+  document.addEventListener('pointerlockchange',()=>{const L=locked();$('stage').classList.toggle('locked',L);if(V.mode==='walk')$('hint3d').textContent=L?'Mouse look on · WASD to walk · click to shop · Esc to stop':'WASD to walk · click the room to mouse-look · Shift to run'});
+  addEventListener('pointermove',e=>{if(V.mode!=='walk'||!down||e.pointerId!==down[4]||locked())return;const k=2.4/st.clientWidth;V.tyaw=down[2]+(e.clientX-down[0])*k*1.4;V.tpitch=Math.max(-1.3,Math.min(1.2,down[3]+(e.clientY-down[1])*k*1.4));V.dirty=true});
   addEventListener('pointerup',e=>{if(down&&e.pointerId!==down[4])return;if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&e.target===V.r.domElement)tap(e);down=null});
   // PC: WASD / arrow keys walk (jumps into walk mode), Q/E or left/right arrows turn, Shift runs
   const KEYS={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',KeyQ:'tl',KeyE:'tr',ShiftLeft:'run',ShiftRight:'run'};
@@ -1338,10 +1341,13 @@ const init3=()=>{if(V.r)return;const st=$('stage');
         taken.push(r);L.el.hidden=false;L.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`})}
     requestAnimationFrame(loop)};
   loop()};
-const tap=e=>{if(V.edit)return;const rc=new THREE.Raycaster(),b=V.r.domElement.getBoundingClientRect();
-  rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},V.cam);
+const fine=matchMedia('(pointer:fine)'),locked=()=>V.r&&document.pointerLockElement===V.r.domElement;
+const tap=e=>{if(V.edit)return;const rc=new THREE.Raycaster(),b=V.r.domElement.getBoundingClientRect(),L=locked();
+  // while the mouse is locked, clicking shops whatever is under the crosshair
+  rc.setFromCamera(L?{x:0,y:0}:{x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},V.cam);
   const hit=rc.intersectObjects((V.items||[]).filter(o=>o.visible),true).find(h=>{let o=h.object;while(o&&!o.userData?.it)o=o.parent;return o&&(h.obj=o)});
-  if(!hit){$('pinfo').hidden=true;return}
+  if(!hit){$('pinfo').hidden=true;if(V.mode==='walk'&&fine.matches&&!L)V.r.domElement.requestPointerLock?.();return}
+  if(L)document.exitPointerLock?.();
   const u=hit.obj.userData;if(u.pick)openPick(u.pick);else showOwn(u.name)};
 const showOwn=n=>{const t=$('tapped');clearTimeout(V.tt);t.textContent='Your stuff: '+n;t.hidden=false;V.tt=setTimeout(()=>t.hidden=true,2400)};
 const openPick=p=>{const el=$('pinfo');el.innerHTML=`<button class="x" aria-label="Close">×</button><span class="pc" style="color:${catColor(p.category)}">■ ${esc(p.category)} · ${PRI[p.priority]}</span>
@@ -1559,10 +1565,11 @@ const drawSpots=()=>{V.spots=spotsFor();$('spots').innerHTML=V.spots.map((t,i)=>
 const markSpot=i=>document.querySelectorAll('#spots button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
 const goSpot=i=>{const t=V.spots[i];if(!t)return;V.cam.position.set(t.p[0],t.sit?seat():eye(),t.p[1]);V.yaw=V.tyaw=t.y;V.pitch=V.tpitch=tiny()?.08:-.12;markSpot(i);V.dirty=true};
 const setMode=(m,keep)=>{if(!V.r||!V.room)return;const R=V.room,was=V.mode;V.mode=m;const walk=m==='walk';
+  if(!walk&&V.r&&document.pointerLockElement===V.r.domElement)document.exitPointerLock?.();
   V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;$('tallL').hidden=!walk;V.ceil.visible=walk;
   V.cam.fov=walk?72+(tiny()?14:0):45;V.cam.updateProjectionMatrix();
   document.querySelectorAll('#views [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
-  $('hint3d').textContent=walk?(matchMedia('(pointer:fine)').matches?'WASD to walk · Q/E or ←/→ to turn · Shift to run · drag to look':'Joystick to walk · drag to look · tap a label to shop'):V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap anything to shop';
+  $('hint3d').textContent=walk?(matchMedia('(pointer:fine)').matches?'WASD to walk · click the room to mouse-look · Shift to run':'Joystick to walk · drag to look · tap a label to shop'):V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap anything to shop';
   if(walk){if(!(keep&&was==='walk'))goSpot(0)}
   else{V.ctl.target.set(R.w/2,.6,R.d/2);const M=Math.max(R.w,R.d);
     if(!(keep&&was===m&&V.camSet)){V.camSet=true;if(m==='top')V.cam.position.set(R.w/2,M*2.2,R.d/2+.01);else V.cam.position.set(R.w/2+R.w*.85,M*1.35,R.d+R.d*.95)}V.ctl.update()}
@@ -1610,7 +1617,8 @@ const themeGo=async()=>{const t=$('themeIn').value.trim().slice(0,120),m=$('them
 $('themeGo').addEventListener('click',themeGo);
 $('rebuild').addEventListener('click',()=>buildLayout(true));
 $('themeIn').addEventListener('keydown',e=>{if(e.key==='Enter')themeGo()});
-$('themeOff').addEventListener('click',()=>{const r=S.res;if(!r?.orig)return;r.style=r.orig.style;r.picks=r.orig.picks;r.orig=null;r.theme=null;S.saved=[];$('themeMsg').textContent='';drawRes()});
+$('rxBack').addEventListener('click',()=>{const r=S.res,h=S.rxHist&&S.rxHist.pop();if(!r||!h)return;r.style=h.style;r.picks=h.picks;r.theme=h.theme;S.saved=[];S.filter='all';$('themeMsg').textContent=`Back to look ${h.theme.remix||''}: "${h.theme.name}".`;drawRes()});
+$('themeOff').addEventListener('click',()=>{const r=S.res;if(!r?.orig)return;S.rxHist=[];r.style=r.orig.style;r.picks=r.orig.picks;r.orig=null;r.theme=null;S.saved=[];$('themeMsg').textContent='';drawRes()});
 
 // ---- remix my room: a new colour scheme, lighting mood and matching picks on every tap (runs on the phone, no cost) ----
 // [name, palette (main, second, accent, deep), wall, lamp light, ceiling light, glow lights, mood words, lighting pick [name, search, price], two extras [name, category, price, search, why]]
@@ -1655,7 +1663,7 @@ const remix=()=>{const r=S.res;if(!r)return;V.fx='picks';glitch();const uk=S.reg
     .map(p=>({...p,price:Math.round((uk?p.price*.9:p.price)*(.9+Math.random()*.2))}));
   const pal=cols.map(c=>({name:cap(colourName(c)),hex:c}));
   const c=clean({style:{name,summary:`Remix ${rx.n}: ${mood}. ${pal.slice(0,3).map(p=>p.name.toLowerCase()).join(', ')} with ${glow.length?'coloured glow lighting':'warm lighting'}. Tap "change it up" again for a different look.`,palette:pal},seen:r.seen,gaps:r.gaps,picks:kit});
-  if(!r.orig)r.orig={style:r.style,picks:r.picks};r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
+  if(!r.orig)r.orig={style:r.style,picks:r.picks};else if(r.theme){S.rxHist=(S.rxHist||[]).concat({style:r.style,picks:r.picks,theme:r.theme}).slice(-8)}r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
   const rec=[],R=r.room;if(R)R.items.forEach((it,i)=>{const k={bed:0,sofa:1,chair:2,beanbag:2,rug:2,curtain:0,throw:1}[it.type];if(k!==undefined)rec.push({i,color:cols[k]})});
   r.theme={name,remix:rx.n,wall,floor:null,recolor:rec,add:[],light:{lamp,ceil,glow}};
   m.textContent=`Look ${rx.n}: "${name}". New colours, lighting and things to buy are in the 3D room below.`;drawRes()};

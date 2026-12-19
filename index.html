@@ -222,6 +222,13 @@ html{scroll-padding-top:56px}
 #stage.glitch canvas{animation:shake .75s steps(8) both}
 @keyframes glitch{0%{opacity:1;transform:translateY(-30%)}40%{opacity:.9;transform:translateY(10%) skewX(-4deg)}70%{opacity:.6;transform:translateY(40%) skewX(3deg)}100%{opacity:0;transform:translateY(100%)}}
 @keyframes shake{0%,100%{transform:none;filter:none}15%{transform:translate(-6px,2px);filter:hue-rotate(90deg) saturate(2)}30%{transform:translate(5px,-3px)}45%{transform:translate(-3px,0);filter:contrast(1.6)}60%{transform:translate(2px,2px);filter:hue-rotate(-60deg)}80%{transform:translate(-1px,-1px)}}
+.ropts{padding-bottom:12px}.ropts h4{margin:12px 0 6px;font:20px VT323,monospace;color:#ff2e88}.ropts .chips button{min-height:38px;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chips.sw i{width:14px;height:14px;border:1px solid #000;display:inline-block}
+.opts .wrap{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.opts .go{grid-column:1/-1}
+@media(max-width:760px){.opts .wrap{grid-template-columns:minmax(0,1fr)}.ropts .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ropts .chips button{flex:none;white-space:nowrap}}
+@media(min-width:1100px){.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:26px;align-items:start}
+ .sL{position:sticky;top:62px;max-height:calc(100vh - 70px);overflow:auto;scrollbar-width:thin}.sL #stage{height:calc(100vh - 330px);min-height:380px}
+ .sR .grid{grid-template-columns:minmax(0,1fr)}.sR .bar{flex-wrap:wrap}.sR .bar h2{width:100%}.sR #fixBox{margin-top:22px}}
 .prog{display:flex;align-items:center;gap:10px;margin-top:8px}.prog[hidden]{display:none}
 .pbar{flex:1;height:18px;background:#000;border:2px inset #444;padding:2px}
 .pbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#9dff00 0 10px,transparent 10px 13px);transition:width .35s}
@@ -314,6 +321,7 @@ html{scroll-padding-top:56px}
   </div>
   <div class="rxbar"><button class="btn" id="remix">↻ remix my room</button><button class="btn ghost" id="shareBtn">⇪ share my room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
   <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
+  <div class="split"><div class="sL">
   <div class="r3d" id="r3d" hidden>
     <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button></div>
       <label>Your height <select id="tall" aria-label="Your height"></select></label></div>
@@ -321,7 +329,11 @@ html{scroll-padding-top:56px}
     <div id="stage"><div class="ov" id="spots" hidden></div><div id="labels"></div><span id="tapped" hidden></span><div id="pinfo" hidden></div><div id="pad" hidden aria-label="Joystick: drag to walk"><span id="knob"></span></div><span id="hint3d">Drag to spin · pinch to zoom · tap anything</span></div>
     <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
     <p class="note" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
+    <details class="det" id="roomBox"><summary><span>Room settings: size, floor, walls, lights, furniture</span><b>edit ▾</b></summary>
+      <div class="ropts"><h4>Room size</h4><div class="chips" id="roSize"></div><h4>Floor</h4><div class="chips sw" id="roFloor"></div><h4>Walls</h4><div class="chips sw" id="roWall"></div>
+      <h4>Lighting</h4><div class="chips" id="roMood"></div><h4>Add furniture</h4><div class="chips" id="roAdd"></div></div></details>
   </div>
+  </div><div class="sR">
   <details class="det" id="fixBox"><summary><span id="fixSum">What we spotted</span><b>fix it ▾</b></summary>
     <div class="seen"><h3>Spotted in your room</h3><ul class="tags" id="seen"></ul><p class="note" id="addHint" hidden>Missed something? Tap to add it:</p><div class="chips" id="addSeen" hidden></div><h3>What would make it better</h3><ul class="tags gap" id="gaps"></ul></div>
   </details>
@@ -329,7 +341,7 @@ html{scroll-padding-top:56px}
   <ul class="grid" id="picks"></ul>
   <div class="bar"><span class="note" id="tot"></span><div class="go"><button class="btn ghost" id="copy">Copy my list</button><button class="btn ghost" id="more">More picks</button></div></div>
   <p class="note" data-local="Picks and prices are estimates; check the store for the current price. Links open a store search for each item.">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
-
+  </div></div>
   <details class="det" id="themeBox"><summary><span>Type your own theme</span><b>open ▾</b></summary>
     <p class="note" data-local="Type any look you like. Your room gets recoloured and your picks swap to match.">Type any look you like. Claude recolours your room and swaps your picks to match.</p>
     <div class="chips" id="themeIdeas"></div>
@@ -703,7 +715,7 @@ const seenEdit=r=>{const cnt=counts(r.facts),ks=Object.keys(cnt).sort((a,b)=>cnt
 // redo style, picks and the 3D room after an edit, keeping saved picks that are still there
 const relocal=r=>{if(r.orig){r.style=r.orig.style;r.picks=r.orig.picks;r.orig=null;r.theme=null;$('themeMsg').textContent=''}
   const h=factsOf(r.facts),d=describe(h),all=localPicks(h),c=clean({...d,picks:all.slice(0,12)});
-  r.style=c.style;r.seen=c.seen;r.gaps=c.gaps;r.picks=c.picks;r.pool=all.slice(12).map(p=>clean({picks:[p]}).picks[0]);r.room=localRoom(r.facts);
+  r.style=c.style;r.seen=c.seen;r.gaps=c.gaps;r.picks=c.picks;r.pool=all.slice(12).map(p=>clean({picks:[p]}).picks[0]);const oldRoom=r.room;r.room=localRoom(r.facts);keepOpts(oldRoom,r.room);
   const names=new Set(r.picks.map(p=>p.name));S.saved=S.saved.filter(n=>names.has(n));drawRes()};
 $('seen').addEventListener('click',e=>{const b=e.target.closest('[data-rm]'),r=S.res;if(!b||!r?.facts)return;const k=b.dataset.rm;delete r.facts.added[k];if(!r.facts.removed.includes(k))r.facts.removed.push(k);relocal(r)});
 $('addSeen').addEventListener('click',e=>{const b=e.target.closest('[data-add]'),r=S.res;if(!b||!r?.facts)return;const k=b.dataset.add;r.facts.removed=r.facts.removed.filter(x=>x!==k);r.facts.added[k]=1;relocal(r)});
@@ -946,7 +958,7 @@ Reply with only JSON: {"name":max 40 chars,"why":one sentence why it suits this 
     const old=p.name;p.name=String(o.name).slice(0,60);p.why=String(o.why||'').slice(0,160);p.price=Math.max(0,Math.round(+o.price||0));p.query=String(o.query||o.name).slice(0,90);
     if(p.place)p.place.name=p.name;S.saved=S.saved.filter(n=>n!==old);busy=false;drawRes();openPick(p)}
   catch(e){busy=false;btn.textContent=e&&e.code==='rate_limited'?'Busy, try soon':'Try again';sw.querySelectorAll('button').forEach(x=>x.disabled=false)}};
-const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=S.res?.theme?.light||{};
+const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R.opts.mood][1])||S.res?.theme?.light||{};
   g.add(new THREE.HemisphereLight(n?'#5a6a9a':'#dfe8ff',n?'#1a1410':'#6a5a4a',n?.12:.45));
   // daylight through the first window, casting shadows across the room
   const win=R.windows[0];
@@ -965,15 +977,16 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=S.res?.theme?.light||{
   // a remix's glow lights wash colour along the top of the walls
   (TL.glow||[]).slice(0,2).forEach((c,i)=>{const l=new THREE.PointLight(c,n?1.1:.45,Math.max(W,D)*1.3,1.4);l.position.set(i?W-.25:.25,H-.3,i?D*.7:D*.3);g.add(l)});
   V.scene.background=new THREE.Color(n?'#05050a':'#0b0b0c')};
-const floorTex=c=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
+const floorTex=(c,type='wood')=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
+  if(type!=='wood'){floorPattern(x,c,type);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
   for(let i=0;i<8;i++){for(let j=0;j<3;j++){const off=(i%2)*170+j*341;x.fillStyle=shade(c,.9+((i*7+j*3)%5)*.04);x.fillRect(off%512,i*64+1,340,62);x.fillRect(off%512-512,i*64+1,340,62)}
     x.fillStyle=shade(c,.7);x.fillRect(0,i*64,512,1.5)}
   for(let k=0;k<900;k++){x.fillStyle=`rgba(0,0,0,${Math.random()*.06})`;x.fillRect(Math.random()*512,Math.random()*512,Math.random()*40,1)}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t};
 const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{};V.room=R;
   if(V.g){V.scene.remove(V.g);V.g.traverse(o=>{o.geometry?.dispose?.()})}const g=V.g=new THREE.Group();V.scene.add(g);V.walls=[];
-  const W=R.w,D=R.d,H=R.h,wallC=th.wall||R.wall,floorC=th.floor||R.floor;
-  const tex=floorTex(floorC);tex.repeat.set(W/1.6,D/1.6);
+  const W=R.w,D=R.d,H=R.h,ro=R.opts||{},fo=ro.floor&&FLOORS[ro.floor],wallC=ro.wall||th.wall||R.wall,floorC=fo?fo[1]:th.floor||R.floor;
+  const tex=floorTex(floorC,fo?fo[2]:'wood');tex.repeat.set(W/1.6,D/1.6);
   const fl=new THREE.Mesh(new THREE.BoxGeometry(W,.02,D),new THREE.MeshStandardMaterial({map:tex,roughness:.6,metalness:0}));fl.position.set(W/2,-.01,D/2);fl.receiveShadow=true;g.add(fl);
   const wm=()=>new THREE.MeshStandardMaterial({color:new THREE.Color(wallC).convertSRGBToLinear(),roughness:.95,transparent:true});
   const mk=(w,x,z,n,ry)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,.06),wm());m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);const e={m,n,extras:[]};V.walls.push(e);return e};
@@ -1005,7 +1018,50 @@ const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{
     else{el.textContent=o.userData.name;el.onclick=()=>showOwn(o.userData.name)}
     // width from the text, so labels that are hidden can still be checked for overlap
     el.hidden=true;lay.appendChild(el);return {el,obj:o,w:Math.min(172,26+el.textContent.length*7.8)}});
-  drawLegend();drawShopbar();drawSpots();initEdit();setMode(V.mode,true);startFx()};
+  drawLegend();drawShopbar();drawSpots();initEdit();setMode(V.mode,true);drawRoomOpts();startFx()};
+// ---- room settings: size, floor, walls, lighting mood and extra furniture, for any room ----
+const ROOM_SIZES={s:['Small',3,3.4],m:['Medium',3.6,4.2],l:['Large',4.6,5.2],w:['Wide',5.2,3.6]};
+const FLOORS={oak:['Light oak','#b98d5f','wood'],walnut:['Dark wood','#5a3a26','wood'],carpet:['Grey carpet','#77777d','carpet'],cream:['Cream carpet','#d9cfbf','carpet'],
+  tile:['White tile','#e4e4e2','tile'],concrete:['Concrete','#8d8d88','concrete'],check:['Checkerboard','#eeeeee','check']};
+const WALLPAINT=[['Lilac grey','#e6e1ea'],['Warm white','#f4efe6'],['Sky','#cfe3ea'],['Sage','#d8e6d2'],['Blush','#f3d3dc'],['Butter','#f6e7b0'],['Charcoal','#2b2b3a'],['Midnight','#1d1830'],['Red','#b3122e']];
+const MOODS={day:['Daylight',null,false],night:['Night',null,true],warm:['Warm glow',{lamp:'#ff9c5a',ceil:'#ffc890',glow:['#ff7a45']},true],neon:['Neon',{lamp:'#ff6ad5',ceil:'#b9a3ff',glow:['#ff2e88','#00e5ff']},true],
+  cool:['Cool white',{lamp:'#e8f2ff',ceil:'#f0f6ff',glow:[]},false],candle:['Candlelight',{lamp:'#ff8a3c',ceil:'#ff9f5a',glow:['#ff7a1a']},true]};
+const ADDS={bed:['Bed',1,2,.55],sofa:['Sofa',1.6,.85,.85],desk:['Desk',1.3,.65,.75],chair:['Chair',.6,.6,1.1],wardrobe:['Wardrobe',1,.6,2],dresser:['Dresser',.9,.5,.9],bookcase:['Bookcase',.8,.3,1.4],
+  nightstand:['Nightstand',.45,.4,.55],tv:['TV',1,.2,.6],plant:['Plant',.4,.4,.8],rug:['Rug',1.6,1.1,.01],beanbag:['Bean bag',.8,.8,.6],floorlamp:['Floor lamp',.35,.35,1.6],mirror:['Mirror',.5,.02,1.2],art:['Poster',.6,.02,.8]};
+const opts=R=>R.opts||(R.opts={});
+// keep someone's settings when the room is rebuilt from a fixed scan
+const keepOpts=(from,to)=>{if(!from?.opts||!to)return;to.opts={...from.opts,size:null};to.items.push(...from.items.filter(i=>i.added));if(from.opts.size)resizeRoom(to,from.opts.size)};
+const resizeRoom=(R,k)=>{const z=ROOM_SIZES[k];if(!z)return;const fx=z[1]/R.w,fz=z[2]/R.d;if(Math.abs(fx-1)<.001&&Math.abs(fz-1)<.001){opts(R).size=k;return}
+  const mv=it=>{if(!it)return;const s=footprint(it);it.x=Math.max(s.hw,Math.min(z[1]-s.hw,it.x*fx));it.z=Math.max(s.hd,Math.min(z[2]-s.hd,it.z*fz));if(WALLTYPES.includes(it.type)){if(Math.abs(it.x-0)<.05||it.x>=z[1]-s.hw-.01)it.x=it.x<z[1]/2?0:z[1];if(it.z<.05)it.z=0;else if(it.z>=z[2]-s.hd-.01)it.z=z[2]}};
+  R.items.forEach(mv);(S.res?.picks||[]).forEach(p=>mv(p.place));R.w=z[1];R.d=z[2];opts(R).size=k};
+const freeSpot=(R,w,d)=>{const W=R.w,D=R.d,occ=R.items.filter(i=>!WALLTYPES.includes(i.type)&&i.type!=='rug'&&i.type!=='throw'&&i.y<.05).map(footprint);
+  occ.push({x:R.door.at*W,z:R.door.wall==='s'?D:R.door.wall==='n'?0:R.door.at*D,hw:.55,hd:.6});
+  const fits=o=>o.x-o.hw>.02&&o.x+o.hw<W-.02&&o.z-o.hd>.02&&o.z+o.hd<D-.02&&occ.every(q=>Math.abs(q.x-o.x)>=q.hw+o.hw||Math.abs(q.z-o.z)>=q.hd+o.hd);
+  const tries=[];for(let u=.15;u<.9;u+=.1){tries.push([u*W,d/2+.03,0],[W-d/2-.03,u*D,270],[d/2+.03,u*D,90],[u*W,D-d/2-.03,180])}
+  for(let z=.4;z<D;z+=.2)for(let x=.4;x<W;x+=.2)tries.push([x,z,0]);
+  for(const[x,z,rot]of tries){const s=Math.abs(rot/90)%2===1;if(fits({x,z,hw:(s?d:w)/2,hd:(s?w:d)/2}))return [x,z,rot]}return [W/2,D/2,0]};
+const addFurniture=k=>{const R=S.res?.room;if(!R)return;const[name,w,d,h]=ADDS[k];let it;
+  if(k==='mirror'||k==='art'){const n=R.items.filter(i=>i.added&&WALLTYPES.includes(i.type)).length,sp=[[R.w*.35,0],[0,R.d*.45],[R.w,R.d*.45],[R.w*.7,0],[0,R.d*.75]][n%5];it={name,type:k,x:sp[0],z:sp[1],y:k==='mirror'?.35:1.3,w,d,h,rot:0,color:k==='mirror'?'#cfd8e0':'#ff2e88'}}
+  else{const[x,z,rot]=k==='rug'?[R.w/2,R.d/2+.2,0]:freeSpot(R,w,d);it={name,type:k==='floorlamp'?'floorlamp':k,x,z,y:k==='tv'?.5:0,w,d,h,rot,color:({bed:'#2f3b66',sofa:'#3f62b0',desk:'#2b2b2b',chair:'#222222',wardrobe:'#b9a48a',dresser:'#c9b49a',bookcase:'#c9b49a',nightstand:'#b9a48a',tv:'#111111',plant:'#3f8a4a',rug:'#d8c9a8',beanbag:'#ff7a45',floorlamp:'#f2c94c'})[k]||'#8a7f99'}}
+  it=cleanItem(it,R.w,R.d);it.added=true;R.items.push(it);if(k==='tv')R.items.push({...cleanItem({name:'TV stand',type:'cabinet',x:it.x,z:it.z,y:0,w:1.1,d:.4,h:.5,rot:it.rot,color:'#3a3330'},R.w,R.d),added:true});
+  (S.res.picks||[]).forEach(p=>{if(p.auto){p.place=null;p.ok=false}});V.fx=null;build3();saveLast();drawRoomOpts()};
+const drawRoomOpts=()=>{const R=S.res?.room;if(!R)return;const o=opts(R),cur3=(id,list,on,attr)=>$(id).innerHTML=list.map(([k,label,sw])=>`<button data-${attr}="${esc(k)}" aria-pressed="${on===k}">${sw?`<i style="background:${sw}"></i>`:''}${esc(label)}</button>`).join('');
+  cur3('roSize',Object.entries(ROOM_SIZES).map(([k,v])=>[k,`${v[0]} ${v[1]}×${v[2]}m`]),o.size||Object.keys(ROOM_SIZES).find(k=>ROOM_SIZES[k][1]===R.w&&ROOM_SIZES[k][2]===R.d)||'','size');
+  cur3('roFloor',[['','From photos',R.floor],...Object.entries(FLOORS).map(([k,v])=>[k,v[0],v[1]])],o.floor||'','floor');
+  cur3('roWall',[['','From photos',R.wall],...WALLPAINT.map(([n,c])=>[c,n,c])],o.wall||'','wall');
+  cur3('roMood',Object.entries(MOODS).map(([k,v])=>[k,v[0]]),o.mood||(V.night?'night':'day'),'mood');
+  $('roAdd').innerHTML=Object.entries(ADDS).map(([k,v])=>`<button data-add3="${k}">+ ${v[0]}</button>`).join('')+(R.items.some(i=>i.added)?`<button data-undo3="1">↶ remove last added</button>`:'')};
+$('roomBox').addEventListener('click',e=>{const b=e.target.closest('button');const R=S.res?.room;if(!b||!R)return;const o=opts(R),d=b.dataset;
+  if(d.size!==undefined)resizeRoom(R,d.size);else if(d.floor!==undefined)o.floor=d.floor||null;else if(d.wall!==undefined)o.wall=d.wall||null;
+  else if(d.mood){o.mood=d.mood;V.night=MOODS[d.mood][2]}else if(d.add3)return addFurniture(d.add3);
+  else if(d.undo3){let i=R.items.length;while(i--)if(R.items[i].added){const was=R.items[i];R.items.splice(i,1);if(was.name==='TV stand'&&i>0&&R.items[i-1]?.added&&R.items[i-1].type==='tv')R.items.splice(i-1,1);break}}
+  else return;V.camSet=V.camSet&&d.size===undefined;build3();saveLast();drawRoomOpts()});
+// floor patterns
+const floorPattern=(x,c,type)=>{if(type==='carpet'){for(let k=0;k<9000;k++){x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*.08})`;x.fillRect(Math.random()*512,Math.random()*512,2,2)}return}
+  if(type==='tile'){x.fillStyle=shade(c,.82);for(let i=0;i<=512;i+=128){x.fillRect(i-1,0,3,512);x.fillRect(0,i-1,512,3)}return}
+  if(type==='concrete'){for(let k=0;k<260;k++){const r=10+Math.random()*50;x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*.05})`;x.beginPath();x.arc(Math.random()*512,Math.random()*512,r,0,7);x.fill()}return}
+  if(type==='check'){x.fillStyle='#1a1a1a';for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*64,j*64,64,64);return}};
+
 // ---- the cool bits: furniture drops in and the camera swoops round on a new room; new picks drop in on a remix ----
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const startFx=()=>{const kind=V.fx;V.fx=null;if(!kind||calm.matches||!V.items?.length)return;const orbit=V.mode==='orbit';
@@ -1032,7 +1088,7 @@ const drawLegend=()=>{const cats=[...new Set((S.res?.picks||[]).filter(p=>p.plac
   $('legend').innerHTML=cats.map(c=>`<button data-c="${esc(c)}" aria-pressed="${!V.hideCat.has(c)}" style="--c:${catColor(c)}"><i></i>${esc(c)} · ${cur()}${sum(c)}</button>`).join('')+
     `<button data-own="1" aria-pressed="${V.ownLabels}"><i style="background:#9a9a92"></i>Your stuff</button><button data-ba="1" aria-pressed="${!V.before}">${V.before?'Before':'After'}</button><button data-night="1" aria-pressed="${V.night}">${V.night?'Night':'Day'}</button>`};
 $('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.night){V.night=!V.night;build3();return}
+  if(b.dataset.night){V.night=!V.night;const R=S.res?.room;if(R?.opts)R.opts.mood=V.night?(R.opts.mood&&MOODS[R.opts.mood][2]?R.opts.mood:'night'):'day';build3();return}
   if(b.dataset.ba){V.before=!V.before;$('pinfo').hidden=true;build3();return}
   if(b.dataset.own){V.ownLabels=!V.ownLabels;drawLegend();V.dirty=true;return}
   const c=b.dataset.c;V.hideCat.has(c)?V.hideCat.delete(c):V.hideCat.add(c);

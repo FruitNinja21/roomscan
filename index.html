@@ -299,7 +299,7 @@ html{scroll-padding-top:56px}
   <div class="style">
     <div><div class="kick" id="kick">Your style</div><h2 id="sname"></h2><p id="ssum"></p><div class="pal" id="pal"></div><div class="palk" id="palk"></div></div>
   </div>
-  <div class="rxbar"><button class="btn" id="remix">↻ remix my room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
+  <div class="rxbar"><button class="btn" id="remix">↻ remix my room</button><button class="btn ghost" id="shareBtn">⇪ share my room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
   <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
   <div class="r3d" id="r3d" hidden>
     <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button></div>
@@ -907,8 +907,8 @@ const init3=()=>{if(V.r)return;const st=$('stage');
         if(!o.visible||(!o.userData.pick&&!V.ownLabels)||(walk&&dist>3.6)){L.el.hidden=true;return}
         tmp.copy(o.userData.top).project(V.cam);const sx=(tmp.x+1)/2*w,sy=(1-tmp.y)/2*h;
         if(tmp.z>1||sx<0||sx>w||sy<(walk?96:28)||sy>h-8){L.el.hidden=true;return}
-        const lw=L.w||(L.w=Math.min(170,L.el.scrollWidth||120)),r=[sx-lw/2,sy-28,sx+lw/2,sy];
-        if(taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1])){L.el.hidden=true;return}
+        const lw=L.w+8,r=[sx-lw/2,sy-30,sx+lw/2,sy+2];
+        if(taken.length>=(w<520?7:12)||taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1])){L.el.hidden=true;return}
         taken.push(r);L.el.hidden=false;L.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`})}
     requestAnimationFrame(loop)};
   loop()};
@@ -989,7 +989,8 @@ const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{
   const lay=$('labels');lay.innerHTML='';V.labels=V.items.map(o=>{const el=document.createElement('button');const p=o.userData.pick;el.className=p?'lab':'lab own';
     if(p){el.style.setProperty('--c',catColor(p.category));el.innerHTML=`<i></i>${esc(p.name.length>22?p.name.slice(0,21)+'…':p.name)}<em>${p.price?cur()+p.price:''}</em>`;el.onclick=()=>openPick(p)}
     else{el.textContent=o.userData.name;el.onclick=()=>showOwn(o.userData.name)}
-    el.hidden=true;lay.appendChild(el);return {el,obj:o}});
+    // width from the text, so labels that are hidden can still be checked for overlap
+    el.hidden=true;lay.appendChild(el);return {el,obj:o,w:Math.min(172,26+el.textContent.length*7.8)}});
   drawLegend();drawShopbar();drawSpots();initEdit();setMode(V.mode,true)};
 const drawLegend=()=>{const cats=[...new Set((S.res?.picks||[]).filter(p=>p.place).map(p=>p.category))];
   const sum=c=>(S.res?.picks||[]).filter(p=>p.place&&p.category===c).reduce((a,p)=>a+p.price,0);
@@ -1147,6 +1148,42 @@ const remix=()=>{const r=S.res;if(!r)return;const uk=S.region==='uk',m=$('themeM
   r.theme={name,remix:rx.n,wall,floor:null,recolor:rec,add:[],light:{lamp,ceil,glow}};
   m.textContent=`Remix ${rx.n}: "${name}". New colours, lighting and picks are in the 3D room below.`;drawRes()};
 $('remix').addEventListener('click',remix);
+
+// ---- share my room: a picture card of the 3D room, style and top picks, with the site link, for socials ----
+const SITE='fruitninja21.github.io/roomscan';
+const shareCard=async()=>{const r=S.res;if(!r)return;const b=$('shareBtn');b.disabled=true;b.textContent='making picture…';
+  try{try{await document.fonts?.load('40px VT323')}catch(e){}
+    const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    x.fillStyle='#0b0b0c';x.fillRect(0,0,W,H);
+    // window frame like the upload box
+    x.fillStyle='#c0c0c0';x.fillRect(30,30,W-60,H-60);x.fillStyle='#fff';x.fillRect(30,30,W-60,3);x.fillRect(30,30,3,H-60);x.fillStyle='#555';x.fillRect(30,H-33,W-60,3);x.fillRect(W-33,30,3,H-60);
+    const tg=x.createLinearGradient(0,0,W,0);tg.addColorStop(0,'#3b0a2a');tg.addColorStop(.6,'#7a1050');tg.addColorStop(1,'#2a2a2a');x.fillStyle=tg;x.fillRect(38,38,W-76,52);
+    x.fillStyle='#fff';x.font='bold 26px Verdana,sans-serif';x.textBaseline='middle';x.fillText('RoomScan Messenger - [my room]',56,64);x.fillText('_ □ ×',W-150,64);
+    // the 3D room, drawn fresh so the picture is not blank
+    const iy=104,ih=640;x.fillStyle='#000';x.fillRect(48,iy,W-96,ih);
+    if(V.r&&V.scene&&V.cam&&!$('r3d').hidden){V.r.render(V.scene,V.cam);const src=V.r.domElement,sw=src.width,sh=src.height,k=Math.max((W-96)/sw,ih/sh),dw=sw*k,dh=sh*k;
+      x.save();x.beginPath();x.rect(48,iy,W-96,ih);x.clip();x.drawImage(src,48+(W-96-dw)/2,iy+(ih-dh)/2,dw,dh);x.restore()}
+    for(let y=iy;y<iy+ih;y+=4){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(48,y,W-96,1)}
+    x.strokeStyle='#9dff00';x.lineWidth=4;[[60,iy+12,1,1],[W-60,iy+12,-1,1],[60,iy+ih-12,1,-1],[W-60,iy+ih-12,-1,-1]].forEach(([a,b2,sx,sy])=>{x.beginPath();x.moveTo(a,b2+sy*40);x.lineTo(a,b2);x.lineTo(a+sx*40,b2);x.stroke()});
+    // style, palette and picks on a dark panel
+    const py=iy+ih+16;x.fillStyle='#111113';x.fillRect(48,py,W-96,H-py-48);
+    x.fillStyle='#ff2e88';x.font='bold 24px "Courier New",monospace';x.fillText(r.theme?(r.theme.remix?'MY ROOM, REMIXED':'MY DREAM THEME'):'MY ROOM STYLE',72,py+36);
+    x.fillStyle='#9dff00';x.font='64px VT323,"Courier New",monospace';x.fillText('> '+r.style.name.slice(0,30),66,py+86);
+    const pal=r.style.palette.slice(0,5),pw=(W-144)/Math.max(1,pal.length);pal.forEach((p,i)=>{x.fillStyle=p.hex;x.fillRect(72+i*pw,py+122,pw,34)});x.strokeStyle='#444';x.lineWidth=2;x.strokeRect(72,py+122,W-144,34);
+    const order={must:0,nice:1,splurge:2},top=r.picks.slice().sort((a,b2)=>order[a.priority]-order[b2.priority]).slice(0,5);
+    x.fillStyle='#9a9a92';x.font='22px "Courier New",monospace';x.fillText(`${r.picks.length} picks placed in my 3D room · about ${cur()}${r.picks.reduce((t,p)=>t+p.price,0)} total`,72,py+430);
+    x.font='bold 28px Verdana,sans-serif';top.forEach((p,i)=>{const y=py+200+i*46;x.fillStyle=catColor(p.category);x.fillRect(72,y-10,18,18);x.fillStyle='#fff';x.fillText(p.name.slice(0,34),104,y);
+      if(p.price){x.fillStyle='#9dff00';x.textAlign='right';x.fillText('≈'+cur()+p.price,W-72,y);x.textAlign='left'}});
+    // call to action
+    const fy=H-110;x.fillStyle='#9dff00';x.fillRect(48,fy,W-96,62);x.fillStyle='#000';x.font='bold 30px Verdana,sans-serif';x.textAlign='center';x.fillText('Scan your room free → '+SITE,W/2,fy+32);x.textAlign='left';
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/png')),file=new File([blob],'my-roomscan.png',{type:'image/png'});
+    const text=`My room as "${r.style.name}" in 3D. Scan yours free: https://${SITE}/`;
+    if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'My RoomScan',text})}catch(e){}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-roomscan.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      try{await navigator.clipboard.writeText(text)}catch(e){}$('themeMsg').textContent='Picture saved. A caption with your link is copied, ready to paste.'}}
+  catch(e){console.error(e);$('themeMsg').textContent='Could not make the picture on this device.'}
+  b.disabled=false;b.textContent='⇪ share my room'};
+$('shareBtn').addEventListener('click',shareCard);
 
 // ---- start ----
 const start=d=>{if(LOCAL)document.querySelectorAll('[data-local]').forEach(e=>{const t=e.dataset.local;if(e.querySelector('b')){const[a,...b]=t.split('. ');e.innerHTML='<b>'+esc(a)+'.</b> '+esc(b.join('. '))}else e.textContent=t});if(!(d&&d.res)){try{const l=JSON.parse(localStorage.getItem('rs-last')||'null');if(l&&l.res&&Array.isArray(l.res.picks)){d={...d,res:l.res};S.resumed=l.at;S.cap=l.cap||0}}catch(e){}}

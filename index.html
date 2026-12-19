@@ -580,7 +580,7 @@ html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
   <div class="style">
     <div><div class="kick" id="kick">Your style</div><h2 id="sname"></h2><p id="ssum"></p><div class="pal" id="pal"></div><div class="palk" id="palk"></div></div>
   </div>
-  <div class="rxbar"><button class="btn" id="remix">↻ remix my room</button><button class="btn ghost" id="shareBtn">⇪ share my room</button><button class="btn ghost" id="saveRoom" type="button">💾 save room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
+  <div class="rxbar"><button class="btn" id="remix">🎲 change it up</button><button class="btn ghost" id="shareBtn">⇪ share my room</button><button class="btn ghost" id="saveRoom" type="button">💾 save room</button><button class="btn ghost" id="themeOff" hidden>↺ my room</button><p id="themeMsg" class="note" role="status"></p></div>
   <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
   <div class="split"><div class="sL">
   <div class="r3d" id="r3d" hidden>
@@ -874,10 +874,21 @@ const colourName=hx=>{const[h,s,l]=hsl(hx);
   if(h<58)return l<.4?'brown':s<.45||l>.75?'beige':'mustard';if(h<72)return 'yellow';if(h<160)return l<.3?'forest green':s<.3?'sage':'green';
   if(h<195)return 'teal';if(h<250)return l<.3?'navy':s<.3?'slate blue':'blue';if(h<290)return l>.7?'lilac':'purple';return l>.62?'pink':'magenta'};
 // the most common colour in part of a small image
-const modeColour=(px,w,x0,y0,x1,y1)=>{const bins=new Map();x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);
+const modeColour=(px,w,x0,y0,x1,y1,skip)=>{const bins=new Map(),keep=[];x0=Math.max(0,x0|0);y0=Math.max(0,y0|0);
   for(let y=y0;y<Math.max(y0+1,y1);y++)for(let x=x0;x<Math.max(x0+1,x1);x++){const i=(y*w+x)*4;if(px[i+3]===undefined)continue;
+    if(skip){const mn=Math.min(px[i],px[i+1],px[i+2]),mx=Math.max(px[i],px[i+1],px[i+2]);if(mn>242||mx<22)continue}keep.push(i);
     const k=(px[i]>>5)<<6|(px[i+1]>>5)<<3|px[i+2]>>5;let b=bins.get(k);if(!b)bins.set(k,b=[0,0,0,0]);b[0]+=px[i];b[1]+=px[i+1];b[2]+=px[i+2];b[3]++}
-  let best=null;bins.forEach(b=>{if(!best||b[3]>best[3])best=b});return best?rgbHex(best[0]/best[3],best[1]/best[3],best[2]/best[3]):null};
+  let best=null;bins.forEach(b=>{if(!best||b[3]>best[3])best=b});if(!best)return skip?modeColour(px,w,x0,y0,x1,y1):null;
+  // second pass: the bins are coarse, so pull in every pixel near that colour for a truer average
+  const m=[best[0]/best[3],best[1]/best[3],best[2]/best[3]],t=[0,0,0,0];keep.forEach(i=>{if(Math.hypot(px[i]-m[0],px[i+1]-m[1],px[i+2]-m[2])<42){t[0]+=px[i];t[1]+=px[i+1];t[2]+=px[i+2];t[3]++}});
+  return t[3]?rgbHex(t[0]/t[3],t[1]/t[3],t[2]/t[3]):rgbHex(...m)};
+// phone cameras make walls look darker and greyer than they feel in the room, so lift them part way towards a painted-wall lightness
+const liftWall=c=>{if(!c)return c;const v=unhex(c),l=(Math.max(...v)+Math.min(...v))/510;if(l>=.78)return c;const k=(l+(.8-l)*.6)/Math.max(.05,l);return rgbHex(...v.map(x=>Math.min(255,x*k)))};
+// colours come from the photo as taken (not the brightened copy used for spotting things), with the colour cast of the room light taken out
+const trueColours=raw=>{const px=new Uint8ClampedArray(raw);let r=0,g=0,b=0,n=0,lum=0;
+  for(let i=0;i<px.length;i+=4){const mx=Math.max(px[i],px[i+1],px[i+2]),mn=Math.min(px[i],px[i+1],px[i+2]),l=(px[i]+px[i+1]+px[i+2])/3;lum+=l;if(l>60&&l<235&&mx-mn<45){r+=px[i];g+=px[i+1];b+=px[i+2];n++}}
+  lum/=px.length/4;const gray=(r+g+b)/3,cl=v=>Math.max(.86,Math.min(1.16,v)),gain=n>40?[cl(gray/r),cl(gray/g),cl(gray/b)]:[1,1,1],ex=lum<75?Math.min(1.45,95/Math.max(20,lum)):1;
+  for(let i=0;i<px.length;i+=4)for(let c=0;c<3;c++)px[i+c]=px[i+c]*gain[c]*ex;return px};
 // brighten and stretch dull or dark photos so furniture and colours read better
 const levels=(ctx,w,h)=>{const d=ctx.getImageData(0,0,w,h),p=d.data,hist=new Uint32Array(256);let tot=0,mean=0;
   for(let i=0;i<p.length;i+=16){const v=(p[i]*77+p[i+1]*150+p[i+2]*29)>>8;hist[v]++;tot++;mean+=v}mean/=tot;
@@ -890,7 +901,7 @@ const analysePhoto=async(model,blob,mn)=>{const url=URL.createObjectURL(blob),im
   const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0,c.width,c.height);
   // look for daylight before brightening, so a white wall is not taken for a window
   const ws=64,wh=Math.max(16,Math.round(64*c.height/c.width)),wc=document.createElement('canvas');wc.width=ws;wc.height=wh;const wx=wc.getContext('2d',{willReadFrequently:true});wx.drawImage(c,0,0,ws,wh);
-  const win=findWindow(wx.getImageData(0,0,ws,wh).data,ws,wh);levels(cx,c.width,c.height);
+  const raw=wx.getImageData(0,0,ws,wh).data,win=findWindow(raw,ws,wh);levels(cx,c.width,c.height);
   // whole photo, then two overlapping halves so smaller things are found too
   const dets=[],tall=c.height>c.width,L=tall?c.height:c.width,part=Math.round(L*.6);
   const add=(ds,ox,oy,tile)=>{const here={};ds.forEach(d=>{if(d.score<Math.max(tile?.45:.3,BIGMIN[d.class]||0))return;here[d.class]=(here[d.class]||0)+1;if(here[d.class]>(dets.filter(x=>x.class===d.class).length))dets.push({...d,bbox:[d.bbox[0]+ox,d.bbox[1]+oy,d.bbox[2],d.bbox[3]]})})};
@@ -898,11 +909,11 @@ const analysePhoto=async(model,blob,mn)=>{const url=URL.createObjectURL(blob),im
   if(dets.length<6)for(const o of[0,L-part]){const t=document.createElement('canvas');t.width=tall?c.width:part;t.height=tall?part:c.height;t.getContext('2d').drawImage(c,tall?0:-o,tall?-o:0);add(await model.detect(t,20,.45),tall?0:o,tall?o:0,true)}
   let extra=[];if(mn){try{const have=new Set(dets.map(d=>d.class));extra=(await mnLook(mn,c)).filter(h=>!have.has(h.cls))}catch(e){console.warn(e)}}
   const sw=64,sh=Math.max(16,Math.round(64*c.height/c.width)),s=document.createElement('canvas');s.width=sw;s.height=sh;
-  const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(c,0,0,sw,sh);const px=sx.getImageData(0,0,sw,sh).data,f=sw/c.width;
+  const px=trueColours(raw),f=sw/c.width;
   return {px,dets:dets.map(d=>{const[bx,by,bw,bh]=d.bbox.map(v=>v*f);return {cls:d.class,score:d.score,cx:(bx+bw/2)/sw,bottom:(by+bh)/sh,fw:bw/sw,box:[bx/sw,by/sh,bw/sw,bh/sh],
       color:modeColour(px,sw,bx+bw*.25,by+bh*.25,bx+bw*.75,by+bh*.75)}}).concat(extra.map(h=>{const[x,y,w,hh]=h.tile;return {cls:h.cls,score:h.score,cx:+h.cx.toFixed(3),bottom:+h.bottom.toFixed(3),fw:h.fw,mn:1,
       box:[x,y,w,hh],color:modeColour(px,sw,(x+w*.3)*sw,(y+hh*.3)*sh,(x+w*.7)*sw,(y+hh*.7)*sh)}})),
-    wall:modeColour(px,sw,0,0,sw,sh*.28),floor:modeColour(px,sw,0,sh*.86,sw,sh),win}};
+    wall:liftWall(modeColour(px,sw,0,sh*.04,sw,sh*.36,true)),floor:modeColour(px,sw,sw*.1,sh*.86,sw*.9,sh,true),win}};
 // a window shows as a tall patch of near-white daylight in the upper part of a photo
 const findWindow=(px,sw,sh)=>{const y0=Math.round(sh*.08),y1=Math.round(sh*.6),cols=[];
   for(let x=0;x<sw;x++){let n=0;for(let y=y0;y<y1;y++){const i=(y*sw+x)*4;if(Math.min(px[i],px[i+1],px[i+2])>244)n++}if(n/(y1-y0)>.4)cols.push(x)}
@@ -959,15 +970,33 @@ const KIT=[
  ['Cozy pet bed in {base}','Other',30,'must','pet bed {base}',['Cozier'],h=>h.pet?5:0,()=>'Your pet gets its own cozy spot (and stops stealing the bed)'],
  ['Sports gear wall rack','Storage',30,'nice','sports equipment storage rack',['More storage'],h=>h.sports?4:0,()=>'Stores the sports gear we spotted without it rolling around'],
  ['Portable Bluetooth speaker','Tech',40,'nice','portable bluetooth speaker',['Gaming setup','Cozier'],h=>1,()=>'Big sound for a small room'],
- ['Compact mini fridge','Tech',140,'splurge','compact mini fridge',['Gaming setup','Study focus'],h=>h.fridge?0:1,()=>'Cold drinks without leaving your room']];
+ ['Compact mini fridge','Tech',140,'splurge','compact mini fridge',['Gaming setup','Study focus'],h=>h.fridge?0:1,()=>'Cold drinks without leaving your room'],
+ ['Galaxy star projector','Lighting',25,'nice','galaxy star projector bedroom',['Cozier','Gaming setup'],h=>1,()=>'Turns the ceiling into a night sky for movie or gaming nights'],
+ ['Smart colour bulbs','Lighting',25,'nice','smart RGB light bulbs',['Better lighting','Gaming setup','Cozier'],h=>1+(h.dark?1:0),()=>'Change the whole room colour from your phone'],
+ ['Fairy light curtain','Lighting',18,'nice','fairy light curtain bedroom',['Cozier','Wall decor'],h=>h.bed?2:1,()=>'Soft twinkly glow behind the bed for cheap'],
+ ['Floating wall shelves set','Storage',25,'nice','floating wall shelves set {base}',['More storage','Wall decor'],h=>1,()=>'Gets stuff off the floor and gives you a spot to show things off'],
+ ['Monitor stand with drawer','Desk',30,'nice','monitor stand riser drawer',['Study focus','Gaming setup','More storage'],h=>h.desk?2:0,()=>'Lifts your screen to eye level and hides desk clutter underneath'],
+ ['Cable sleeve kit','Organisation',14,'nice','cable management sleeve kit',['Gaming setup','Study focus'],h=>h.pc||h.tv?2:0,()=>'Bundles messy cables into one neat sleeve'],
+ ['Bedside caddy','Organisation',15,'nice','bedside caddy organizer',['More storage','Sleep better'],h=>h.bed?2:0,()=>'Phone, remote and charger in reach without a nightstand'],
+ ['Faux fur rug in {base}','Decor',35,'nice','faux fur rug {base}',['Cozier'],h=>h.rug?0:1,h=>`Soft underfoot and adds texture in ${h.base}`],
+ ['Peel-and-stick wallpaper in {acc}','Decor',30,'nice','{acc} peel and stick wallpaper',['Wall decor'],h=>1,h=>`One feature wall in ${h.acc} changes the whole room, and peels off later`],
+ ['Wall tapestry in {acc}','Decor',20,'nice','{acc} wall tapestry',['Wall decor','Cozier'],h=>1,()=>'Covers a big bare wall for very little money'],
+ ['Acoustic foam panels','Gaming',30,'nice','acoustic foam panels',['Gaming setup'],h=>h.gaming?2:0,()=>'Cuts echo for calls and streams, and looks cool on the wall'],
+ ['Floor gaming chair','Gaming',60,'nice','floor gaming chair',['Gaming setup','Cozier'],h=>h.tv&&!h.desk?3:h.gaming?1:0,()=>'Low, comfy seat for console gaming in front of the TV'],
+ ['Mini projector','Tech',80,'splurge','mini projector',['Gaming setup','Cozier'],h=>h.tv?0:1,()=>'Movie nights on your wall without a TV'],
+ ['Essential oil diffuser','Comfort',22,'nice','essential oil diffuser',['Cozier','Sleep better'],h=>1,()=>'Makes the room smell good and adds a soft light'],
+ ['Shoe rack','Storage',25,'nice','stackable shoe rack',['More storage'],h=>h.clutter?2:1,()=>'Gets shoes off the floor and into one tidy spot'],
+ ['Desk shelf riser','Desk',28,'nice','desk shelf riser',['Study focus','More storage'],h=>h.desk?2:0,()=>'Doubles your desk space with a second level']];
 const fandom=t=>{const m=String(t||'').match(/(?:love|loves|into|fan of|obsessed with|big on|like)\s+([a-z0-9'&é .-]{3,30}?)(?=[,.!;\n]| and | but |$)/i);return m?m[1].trim():''};
 const localPicks=(h,need=12)=>{const uk=S.region==='uk',fill=s=>s.replace(/\{acc\}/g,h.acc).replace(/\{base\}/g,h.base),cap=s=>s.replace(/^./,x=>x.toUpperCase());
   const B={low:[0,25],mid:[25,76],high:[60,1e9],mix:[0,1e9]}[S.budget]||[0,1e9],surprise=S.goals.includes('Surprise me');
-  let all=KIT.map(([name,cat,price,pri,q,goals,fit,why],i)=>{const f=fit(h);if(!f)return null;let sc=f+({must:2,nice:1,splurge:0}[pri])+goals.filter(g=>S.goals.includes(g)).length*3+(surprise?Math.random()*3:0);
+  let shown=[];try{shown=JSON.parse(localStorage.getItem('rs-shown')||'[]')}catch(e){}
+  const day=Math.floor(Date.now()/864e5),rnd=i=>{const x=Math.sin(day*9301+i*49297)*233280;return x-Math.floor(x)};
+  let all=KIT.map(([name,cat,price,pri,q,goals,fit,why],i)=>{const f=fit(h);if(!f)return null;let sc=f+({must:2,nice:1,splurge:0}[pri])+goals.filter(g=>S.goals.includes(g)).length*3+(surprise?Math.random()*3:0)+rnd(i)*2.2+Math.random()*.8-(shown.includes(name)?2.5:0);
     return {sc,ok:price>=B[0]&&price<B[1],p:{name:cap(fill(name)),why:why(h),category:cat,price:Math.round(uk?price*.9:price),priority:pri,query:fill(q)}}}).filter(Boolean);
   const fan=fandom($('extra').value);
   if(fan)[['{f} poster set','Decor',22,'must','{f} poster set'],['{f} LED night light','Lighting',25,'must','{f} LED night light'],['{f} throw blanket','Comfort',30,'nice','{f} throw blanket']].forEach(([n,c,pr,pri,q])=>all.push({sc:20,ok:true,p:{name:cap(n.replace('{f}',fan)).slice(0,40),why:`Because you love ${fan}`.slice(0,120),category:c,price:Math.round(uk?pr*.9:pr),priority:pri,query:q.replace('{f}',fan)}}));
-  all.sort((a,b)=>(b.ok-a.ok)||(b.sc-a.sc));return all.map(x=>x.p)};
+  all.sort((a,b)=>(b.ok-a.ok)||(b.sc-a.sc));try{localStorage.setItem('rs-shown',JSON.stringify(KIT.filter(k=>all.slice(0,need).some(x=>x.p.query===fill(k[4]))).map(k=>k[0])))}catch(e){}return all.map(x=>x.p)};
 // what the photos show, kept so people can fix it: counts, colours and where each thing sat in which photo
 // big furniture needs a confident hit: a blanket or a sofa is often mistaken for a bed
 const BIGMIN={bed:.55,couch:.5,'dining table':.5,refrigerator:.55,toilet:.6,tv:.45,oven:.6,sink:.6};
@@ -999,7 +1028,12 @@ const describe=h=>{const tone=h.dark?'Moody':h.L>.62?'Bright':'Cozy',temp=h.sat<
 // things go along that wall in the order they sit left to right in the photo, nearer the middle if they are low in the photo
 const FURN={bed:['bed',1,2,.55],couch:['sofa',1.6,.85,.85],wardrobe:['wardrobe',1,.6,2],dresser:['dresser',.9,.5,.9],desk:['desk',1.3,.65,.75],'dining table':['desk',1.2,.6,.75],
   bookcase:['bookcase',.8,.3,1.4],refrigerator:['fridge',.5,.5,.85],chair:['chair',.6,.6,1.1],beanbag:['beanbag',.8,.8,.6],pc:['pc',.25,.5,.5],tv:['tv',1,.2,.6],
-  'potted plant':['plant',.4,.4,.8],lamp:['floorlamp',.35,.35,1.6],suitcase:['suitcase',.45,.28,.7],backpack:['basket',.4,.3,.45],'teddy bear':['small',.3,.25,.3],rug:['rug',1.6,1.1,.01],basket:['basket',.45,.35,.5],guitar:['other',.38,.12,1],speaker:['small',.25,.25,.35],fan:['other',.35,.3,1.1]};
+  'potted plant':['plant',.4,.4,.8],lamp:['floorlamp',.35,.35,1.6],suitcase:['suitcase',.45,.28,.7],backpack:['basket',.4,.3,.45],'teddy bear':['small',.3,.25,.3],rug:['rug',1.6,1.1,.01],basket:['basket',.45,.35,.5],guitar:['other',.38,.12,1],speaker:['small',.25,.25,.35],fan:['other',.35,.3,1.1],
+  book:['books',.3,.22,.28],cat:['pet',.45,.22,.32],dog:['pet',.7,.3,.5],'sports ball':['ball',.22,.22,.22],bicycle:['bike',1.6,.5,1],skateboard:['small',.8,.22,.1],
+  umbrella:['other',.12,.12,.9],microwave:['small',.48,.36,.28],vase:['small',.15,.15,.3],'tennis racket':['other',.3,.06,.68],'baseball bat':['other',.07,.07,.84],
+  cup:['small',.09,.09,.11],bottle:['small',.08,.08,.26],keyboard:['small',.44,.14,.03],laptop:['small',.34,.24,.03],clock:['small',.25,.08,.25]};
+// small things that sit on a desk when there is one
+const ONDESK=['book','cup','bottle','vase','keyboard','clock','laptop'];
 const localRoom=f=>{const h=factsOf(f),cnt=h.cnt,W=3.6,D=4.2,items=[],occ=[],seq=['n','e','w','s'];
   const fp=(x,z,w,d,rot)=>{const s=Math.abs(Math.round(rot/90))%2===1;return {x,z,hw:(s?d:w)/2,hd:(s?w:d)/2}};
   const fits=o=>o.x-o.hw>.02&&o.x+o.hw<W-.02&&o.z-o.hd>.02&&o.z+o.hd<D-.02&&occ.every(q=>Math.abs(q.x-o.x)>=q.hw+o.hw-.01||Math.abs(q.z-o.z)>=q.hd+o.hd-.01);
@@ -1013,7 +1047,8 @@ const localRoom=f=>{const h=factsOf(f),cnt=h.cnt,W=3.6,D=4.2,items=[],occ=[],seq
     for(let z=.4;z<D;z+=.2)for(let x=.4;x<W;x+=.2)tries.push([x,z,0]);
     for(const[x,z,rot]of tries){const o=fp(x,z,w,d,rot);if(fits(o)){occ.push(o);return add(cls,name,type,w,d,hh,x,z,rot)}}};
   const order=Object.keys(FURN).filter(k=>cnt[k]);
-  order.forEach(cls=>{if(cls==='dining table'&&(cnt.desk))return;if(cls==='tv'&&h.desk)return;
+  const hasDesk=cnt.desk||cnt['dining table'];
+  order.forEach(cls=>{if(cls==='dining table'&&(cnt.desk))return;if(cls==='tv'&&h.desk)return;if(hasDesk&&ONDESK.includes(cls))return;if(cls==='laptop'&&h.desk)return;
     const ss=f.spots.filter(s=>s.cls===cls),by={};ss.forEach(s=>(by[s.pi]=by[s.pi]||[]).push(s));const best=Object.values(by).sort((a,b)=>b.length-a.length)[0]||[];
     const n=Math.min(cls==='potted plant'?3:cls==='chair'?2:cls==='teddy bear'?1:2,cnt[cls]);
     for(let i=0;i<n;i++){const it=place(cls,best[i]||null);
@@ -1021,6 +1056,11 @@ const localRoom=f=>{const h=factsOf(f),cnt=h.cnt,W=3.6,D=4.2,items=[],occ=[],seq
         if(h.tv||h.laptop)add('tv',h.tv?'Monitor':'Laptop',h.tv?'monitor':'small',h.tv?.6:.34,h.tv?.2:.24,h.tv?.45:.03,it.x-fx*.12,it.z-fz*.12,it.rot,.75)}}});
   // a chair goes in front of the desk if there is one
   const desk=items.find(i=>i.type==='desk'),chair=items.find(i=>i.type==='chair');
+  // keyboard, books, cups and the like go on top of the desk, spread along it
+  if(desk){const r=desk.rot*Math.PI/180,co=Math.cos(r),si=Math.sin(r),top=desk.y+desk.h,slots=[-.48,.42,-.3,.28,.5];let k=0;
+    const put=(cls,name,type,w,d,hh,lx,lz)=>add(cls,name,type,w,d,hh,desk.x+co*lx+si*lz,desk.z-si*lx+co*lz,desk.rot,top);
+    if(cnt.keyboard)put('keyboard','Keyboard','small',.44,.14,.025,0,.12);
+    ONDESK.filter(c=>c!=='keyboard'&&c!=='laptop'&&cnt[c]).slice(0,4).forEach(cls=>{const[type,w,d,hh]=FURN[cls],lx=slots[k++%slots.length]*Math.min(1,desk.w/1.2);put(cls,COCO[cls],type,w,d,hh,lx,-.05)})}
   if(desk&&chair){const r=desk.rot*Math.PI/180;chair.x=Math.max(.35,Math.min(W-.35,desk.x+Math.sin(r)*.6));chair.z=Math.max(.35,Math.min(D-.35,desk.z+Math.cos(r)*.6));chair.rot=desk.rot+180}
   const tv=items.find(i=>i.type==='tv');if(tv){tv.y=.5;items.push({name:'TV stand',type:'cabinet',x:tv.x,z:tv.z,y:0,w:1.1,d:.4,h:.5,rot:tv.rot,color:'#3a3330'})}
   const wins=(f.wins||[]).slice(0,3).map(o=>{const wl=seq[o.pi%4],[x,z]=at(wl,o.u,0);return {wall:wl,at:wl==='n'||wl==='s'?x/W:z/D,w:Math.max(.6,Math.min(2.2,o.fw*(wl==='n'||wl==='s'?W:D)*1.2))}});
@@ -1178,6 +1218,11 @@ const SHAPES={
   strip:(g,w,h,d,c)=>{box(g,w,.012,.012,0,0,0,c,'2')},
   throw:(g,w,h,d,c)=>{box(g,w,.03,d,0,0,0,c,null,{r:1})},
   small:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c,null,{r:.6})},
+  books:(g,w,h,d,c)=>{const cs=[c,'#7a2e2e','#2e4a7a','#c9a227'];let y=0;for(let i=0;i<4;i++){const hh=h/4;box(g,w*(1-i*.07),hh*.92,d*(1-i*.05),i%2?.012:-.012,y,0,cs[i],null,{r:.8});y+=hh}},
+  pet:(g,w,h,d,c)=>{ball(g,w*.36,0,h*.42,0,c,.62,{r:1}).scale.z=d/w*1.4;ball(g,h*.26,w*.36,h*.78,0,c,1,{r:1});ball(g,h*.08,w*.5,h*.8,0,'#2a2a2a');box(g,.03,.03,w*.3,-w*.42,h*.5,0,c).rotation.y=Math.PI/2},
+  ball:(g,w,h,d,c)=>{ball(g,w/2,0,w/2,0,c,1,{r:.6})},
+  bike:(g,w,h,d,c)=>{[-w*.32,w*.32].forEach(x=>{const m=shadowy(new THREE.Mesh(new THREE.TorusGeometry(h*.32,.025,8,24),mat('#151515')));m.position.set(x,h*.34,0);g.add(m)});
+    box(g,w*.62,.035,.035,0,h*.58,0,c);box(g,.035,h*.3,.035,-w*.1,h*.34,0,c);box(g,.22,.035,.09,-w*.12,h*.68,0,'#151515');box(g,.035,.035,.45,w*.26,h*.84,0,'#151515');box(g,.035,h*.28,.035,w*.26,h*.56,0,c)},
   flat:(g,w,h,d,c,t)=>{if(t==='curtain'){for(let i=0;i<6;i++)box(g,w/6,h,.03,-w/2+w/12+i*w/6,0,(i%2)*.02,c,null,{r:1});return}
     box(g,w,h,.02,0,0,0,t==='flag'?c:'#1a1a1a');if(t==='art'||t==='poster'){box(g,w*.88,h*.88,.004,0,h*.06,.012,c);box(g,w*.5,h*.3,.004,-w*.1,h*.4,.015,shade(c,1.4))}
     if(t==='flag'){box(g,w,h*.25,.003,0,h*.37,.012,'#ffffff')}
@@ -1604,14 +1649,17 @@ const remix=()=>{const r=S.res;if(!r)return;V.fx='picks';glitch();const uk=S.reg
   const[name,cols,wall,lamp,ceil,glow,mood,lp,extra]=L,nm=cols.map(colourName),fill=s=>s.replace(/\{(\d)\}/g,(_,i)=>nm[i-1]).replace('{w}',colourName(wall)),cap=s=>s.replace(/^./,x=>x.toUpperCase());
   const hasDesk=r.room?.items?.some(i=>i.type==='desk'||i.type==='table');
   let kit=REMIX_KIT.filter(k=>hasDesk||k[1]!=='Desk').sort(()=>Math.random()-.5).slice(0,6).map(([n,c,pr,pri,q,why])=>({name:cap(fill(n)).slice(0,40),why,category:c,price:pr,priority:pri,query:fill(q)}));
+  const rot=KIT.slice().sort(()=>Math.random()-.5).slice(0,2).map(([n,c,pr,pri,q,,,why])=>{const f=x=>x.replace(/\{acc\}/g,nm[1]||nm[0]).replace(/\{base\}/g,nm[0]);let w='';try{w=why({acc:nm[1]||nm[0],base:nm[0]})}catch(e){}
+    return {name:cap(f(n)).slice(0,40),why:w||'A fresh idea for this look',category:c,price:pr,priority:'nice',query:f(q)}});
+  kit=[...kit.slice(0,5),...rot];
   kit=[{name:lp[0],why:`Sets the ${name.toLowerCase()} lighting mood`,category:'Lighting',price:lp[2],priority:'must',query:lp[1]},...extra.map(([n,c,pr,q,why])=>({name:n,why,category:c,price:pr,priority:'nice',query:q})),...kit]
     .map(p=>({...p,price:Math.round((uk?p.price*.9:p.price)*(.9+Math.random()*.2))}));
   const pal=cols.map(c=>({name:cap(colourName(c)),hex:c}));
-  const c=clean({style:{name,summary:`Remix ${rx.n}: ${mood}. ${pal.slice(0,3).map(p=>p.name.toLowerCase()).join(', ')} with ${glow.length?'coloured glow lighting':'warm lighting'}. Tap Remix again for a different look.`,palette:pal},seen:r.seen,gaps:r.gaps,picks:kit});
+  const c=clean({style:{name,summary:`Remix ${rx.n}: ${mood}. ${pal.slice(0,3).map(p=>p.name.toLowerCase()).join(', ')} with ${glow.length?'coloured glow lighting':'warm lighting'}. Tap "change it up" again for a different look.`,palette:pal},seen:r.seen,gaps:r.gaps,picks:kit});
   if(!r.orig)r.orig={style:r.style,picks:r.picks};r.style=c.style;r.picks=c.picks;S.saved=[];S.filter='all';
   const rec=[],R=r.room;if(R)R.items.forEach((it,i)=>{const k={bed:0,sofa:1,chair:2,beanbag:2,rug:2,curtain:0,throw:1}[it.type];if(k!==undefined)rec.push({i,color:cols[k]})});
   r.theme={name,remix:rx.n,wall,floor:null,recolor:rec,add:[],light:{lamp,ceil,glow}};
-  m.textContent=`Remix ${rx.n}: "${name}". New colours, lighting and picks are in the 3D room below.`;drawRes()};
+  m.textContent=`Look ${rx.n}: "${name}". New colours, lighting and things to buy are in the 3D room below.`;drawRes()};
 $('remix').addEventListener('click',remix);
 
 // ---- share my room: a picture card of the 3D room, style and top picks, with the site link, for socials ----

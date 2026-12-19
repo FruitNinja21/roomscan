@@ -148,7 +148,7 @@ header.top small::before{content:"● ";color:#9dff00}
 .drop svg{border:2px inset #888;border-radius:0}
 .drop small{color:#222}
 .drop.over{background:#d8ffd0}
-.th img{border-radius:0;border:2px inset #888}.th button{border-radius:0;background:#ff2e88;color:#fff}
+.th img{border-radius:0;border:2px inset #888}.th button{border-radius:0;background:#ff2e88;color:#12000a}
 .btn{background:#9dff00;color:#000;border:2px outset #d4ff80;font-family:Verdana,sans-serif;font-weight:700;text-transform:lowercase;box-shadow:3px 3px 0 #000;min-height:44px}
 .btn:active{border-style:inset;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
 .btn.ghost{background:#2a2a2d;color:#d6d6d0;border:2px outset #555}
@@ -156,9 +156,9 @@ header.top small::before{content:"● ";color:#9dff00}
 .opts{background:#121214;border-bottom:2px dashed #333}
 .opts h3{font-family:VT323,monospace;font-size:22px;font-weight:400;color:#9dff00}
 .chips button{background:#2a2a2d;color:#d6d6d0;border:2px outset #555;font-size:14px}
-.chips button[aria-pressed=true],:root[data-theme=dark] .chips button[aria-pressed=true]{background:#ff2e88;color:#fff;border:2px inset #ff7ab5}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chips button[aria-pressed=true]{background:#ff2e88;color:#fff}}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .chips button[aria-pressed=true]{background:#ff2e88;color:#fff}}
+.chips button[aria-pressed=true],:root[data-theme=dark] .chips button[aria-pressed=true]{background:#ff2e88;color:#12000a;border:2px inset #ff7ab5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .chips button[aria-pressed=true]{background:#ff2e88;color:#12000a}}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .chips button[aria-pressed=true]{background:#ff2e88;color:#12000a}}
 select,textarea,#themeIn{background:#000;color:#9dff00;border:2px inset #444;font-family:"Courier New",monospace}
 #status,.note{color:#9a9a92}
 .msg{background:#000;border:2px inset #444;color:#9dff00;font-family:"Courier New",monospace}
@@ -187,7 +187,7 @@ select,textarea,#themeIn{background:#000;color:#9dff00;border:2px inset #444;fon
 .r3d{border-bottom:2px dashed #333}
 #stage{border:2px inset #444;box-shadow:4px 4px 0 #000}
 #spots button,#tapped,#pad button{border-radius:0;background:#c0c0c0;color:#000;border:2px outset #fff}
-#spots button[aria-pressed=true]{background:#ff2e88;color:#fff}
+#spots button[aria-pressed=true]{background:#ff2e88;color:#12000a}
 #hint3d{border-radius:0;font-family:"Courier New",monospace;background:#000;color:#9dff00}
 .theme .note{color:#9a9a92}
 footer{background:#000;border-top:2px dashed #333;color:#9a9a92;font-family:"Courier New",monospace;font-size:13px}
@@ -199,12 +199,12 @@ footer b{color:#ff2e88}
 #legend button[aria-pressed=true]{background:#2a2a2d;color:#d6d6d0;border:2px outset #555}#legend button[data-night][aria-pressed=true]{background:#1a1f4a;color:#fff}
 @media(prefers-reduced-motion:no-preference){.drop .beam{animation:beam 3.2s linear infinite}@keyframes beam{from{transform:translateX(-60px)}to{transform:translateX(400px)}}}
 @media(max-width:760px){.hero .wrap,.style{grid-template-columns:minmax(0,1fr)}.hero{padding-top:8px}header.top small{display:none}}
-.remix{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 14px}.remix .btn{background:#ff2e88;color:#fff;border-color:#ff7ab5}
+.remix{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 14px}.remix .btn{background:#ff2e88;color:#12000a;border-color:#ff7ab5}
 .rnav{position:sticky;top:0;z-index:30;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -18px 14px;padding:6px 18px;background:rgba(8,8,9,.94);border-bottom:2px solid #000;box-shadow:0 2px 0 #222}
 .rnav::-webkit-scrollbar{display:none}.rnav a{flex:none;font:20px/1 VT323,monospace;color:#9dff00;text-decoration:none;padding:8px 10px;border:2px outset #444;background:#1b1b1e}.rnav a:active{border-style:inset}
 html{scroll-padding-top:56px}
 .res .style{display:block;padding-bottom:14px}.res .style h2{margin:2px 0 6px}#ssum{margin:0 0 10px}.pal{height:34px}
-.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 6px}.rxbar .btn:first-child{background:#ff2e88;color:#fff;border-color:#ff7ab5}
+.rxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 6px}.rxbar .btn:first-child{background:#ff2e88;color:#12000a;border-color:#ff7ab5}
 .rxbar .note{flex-basis:100%;margin:0;color:#9dff00;font-family:"Courier New",monospace;font-size:14px}.rxbar .note:empty::before{content:"Tap remix for new colours, lighting and picks. Different every time.";color:#9a9a92}
 .msg.small{font-size:13px;padding:8px 10px;margin:8px 0}
 .det{margin:14px 0;background:#121214;border:2px outset #3c3c3c;box-shadow:3px 3px 0 #000}
@@ -443,7 +443,7 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
 .bx{position:absolute;border:2px solid #9dff00;background:transparent;padding:0;cursor:pointer;box-shadow:0 0 0 1px #000}
 .bx.mn{border-style:dashed;border-color:#ff2e88}
 .bx span{position:absolute;left:-2px;top:-2px;background:#9dff00;color:#000;font:12px/1.2 Verdana,sans-serif;padding:1px 4px;white-space:nowrap}
-.bx.mn span{background:#ff2e88;color:#fff}
+.bx.mn span{background:#ff2e88;color:#12000a}
 
 #pad{width:132px;height:132px;transition:box-shadow .2s,background .2s}
 #pad.on{background:rgba(0,0,0,.7);box-shadow:0 0 18px rgba(157,255,0,.45)}
@@ -475,7 +475,7 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
 .rmBtns{display:flex;gap:6px;flex-wrap:wrap}
 .rmList .btn{min-height:40px;padding:0 12px;font-size:13px;box-shadow:2px 2px 0 #000}
 .rmList .btn.rmDel{background:#2a2a2d;color:#ff2e88;border:2px outset #555}
-.rmList .btn.rmDel.sure{background:#ff2e88;color:#fff;border-color:#ff7ab5}
+.rmList .btn.rmDel.sure{background:#ff2e88;color:#12000a;border-color:#ff7ab5}
 .rmEmpty{margin:10px 0 0;font:13px Verdana,sans-serif;color:#9a9a92}
 .rmEmpty[hidden]{display:none}
 #saveRoom.done{color:#9dff00;border-color:#9dff00}
@@ -506,6 +506,38 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
  .rxbar #themeMsg{font-size:12px}.rxbar .note:empty{display:none}
  .rnav a{font-size:16px!important;padding:4px 8px!important}
 }
+
+/* ---- polish pass (design + a11y review) ---- */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3{text-wrap:balance}p,.why,small{text-wrap:pretty}
+.price,.pp,.tot,#total,[id*=Total],.rx b{font-variant-numeric:tabular-nums}
+.card .buy a.more{color:#9dff00;text-decoration:none;border:1px dashed #3c3c3c;padding:0 10px}
+.card:not(.all) .buy a:not(.amz){display:none!important}
+.card:not(.all) .buy a.more{display:inline-flex!important}.card.all .buy a.more{display:none!important}
+@media(max-width:760px){
+ .rnav{position:sticky;top:0;z-index:20;background:#0b0b0c;box-shadow:0 2px 0 #000}
+ .rnav a{min-height:44px;display:inline-flex;align-items:center}
+ #views button,#legend button,.chips button,#filt button{min-height:44px}
+ .lock,#res .sw span,.hint3d,#hint3d{font-size:12px!important}
+}
+/* option A: tidy cards */
+html[data-opt=a] .card .why{-webkit-line-clamp:1}
+html[data-opt=a] .card.all .why{-webkit-line-clamp:unset}
+/* option B: picks as a chat log */
+html[data-opt=b] #picks{display:block;background:#000;border:2px inset #3c3c3c;padding:4px 0;box-shadow:4px 4px 0 #000}
+html[data-opt=b] #picks .card{background:none;border:0;box-shadow:none;border-bottom:1px dashed #262626;border-radius:0;padding:10px 12px;animation:none}
+html[data-opt=b] #picks .card:last-child{border-bottom:0}
+html[data-opt=b] #picks .pri::before{content:"<RoomScan_bot> ";color:#ff2e88;font-family:VT323,monospace;font-size:16px}
+html[data-opt=b] #picks .card h3{font-size:16px}
+html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
+/* option C: swipe through picks on phones */
+@media(max-width:760px){
+ html[data-opt=c] #picks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:4px 16px 14px;margin:0 -16px;scrollbar-width:none;overscroll-behavior-x:contain}
+ html[data-opt=c] #picks::-webkit-scrollbar{display:none}
+ html[data-opt=c] #picks .card{flex:0 0 84%;scroll-snap-align:center;animation:none}
+ html[data-opt=c] #swipeN{display:block}
+}
+#swipeN{display:none;font:16px VT323,monospace;color:#9dff00;margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -579,6 +611,7 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
   </details>
   <div id="pickTop"></div><div class="bar"><h2>Your picks</h2><div class="chips" id="filt"></div></div>
   <ul class="grid" id="picks"></ul>
+  <p id="swipeN" aria-hidden="true">swipe for more picks →</p>
   <div class="bar"><span class="note" id="tot"></span><div class="go"><button class="btn ghost" id="copy">Copy my list</button><button class="btn ghost" id="more">More picks</button></div></div>
   <p class="note" data-local="Picks and prices are estimates; check the store for the current price. Links open a store search for each item.">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
   </div></div>
@@ -607,6 +640,7 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
 </div></footer>
 
 <script>
+try{const o=new URLSearchParams(location.search).get('opt');if(/^[abc]$/.test(o||''))document.documentElement.dataset.opt=o}catch(e){}
 {
 // ===== Settings: paste your affiliate tracking IDs here once you have them =====
 const AFFILIATE={
@@ -718,7 +752,7 @@ const drawRes=()=>{const r=S.res;if(!r){$('res').hidden=true;return}
   const order={must:0,nice:1,splurge:2},list=r.picks.filter(p=>S.filter==='all'||p.category===S.filter).sort((a,b)=>order[a.priority]-order[b.priority]);
   $('picks').innerHTML=list.map(p=>{const on=S.saved.includes(p.name);return `<li class="card"><span class="pri">${PRI[p.priority]} · ${esc(p.category)}</span>
     <div class="top"><h3>${esc(p.name)}</h3><span class="price">${p.price?'≈'+cur()+p.price:''}</span></div><p class="why">${esc(p.why)}</p>
-    <div class="buy"><button class="saveb" data-s="${esc(p.name)}" aria-pressed="${on}" aria-label="${on?'Saved':'Save'} ${esc(p.name)}">${on?'♥':'♡'}</button>${links(p)}</div></li>`}).join('');
+    <div class="buy"><button class="saveb" data-s="${esc(p.name)}" aria-pressed="${on}" aria-label="${on?'Saved':'Save'} ${esc(p.name)}">${on?'♥':'♡'}</button>${links(p)}<a class="more" href="#" data-more="1">+ more stores</a></div></li>`}).join('');
   const sv=r.picks.filter(p=>S.saved.includes(p.name)),tot=(sv.length?sv:r.picks.filter(p=>p.priority==='must')).reduce((a,p)=>a+p.price,0);
   $('tot').textContent=sv.length?`${sv.length} saved · about ${cur()}${tot} total`:`Biggest-impact picks total about ${cur()}${tot}`;
   $('more').hidden=(r.local?!r.pool?.length:!SAMPLE)||r.example||!shots.length||!!r.theme;
@@ -1479,6 +1513,7 @@ const drawShopbar=()=>{const all=(S.res?.picks||[]).filter(p=>p.place&&!V.hideCa
   $('shopbar').hidden=!all.length;$('sbCount').textContent=V.before?'Before: your room as it is now':V.fit?`${ps.length} of ${all.length} picks fit your budget`:`${ps.length} picks in this room`;
   $('sbTotal').textContent=V.before?'':'≈'+cur()+t.toLocaleString();if(document.activeElement!==$('cap'))$('cap').value=S.cap||''};
 $('cap').addEventListener('change',()=>{S.cap=Math.max(0,Math.round(+$('cap').value||0));build3()});
+$('picks').addEventListener('click',e=>{const m=e.target.closest('[data-more]');if(!m)return;e.preventDefault();m.closest('.card').classList.add('all')});
 $('toList').addEventListener('click',e=>{if(true)document.querySelector('#picks').scrollIntoView({behavior:'smooth',block:'start'})});
 // your last scan stays on this device
 const saveLast=()=>{try{if(S.res&&!S.res.example)localStorage.setItem('rs-last',JSON.stringify({res:S.res,at:Date.now(),cap:S.cap||0}))}catch(e){}};

@@ -254,16 +254,41 @@ html{scroll-padding-top:56px}
  .opts .go{position:sticky;bottom:0;z-index:5;background:#121214;margin:0 -18px;padding:10px 18px;border-top:2px dashed #333}
 }
 @media(prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+
+/* menu extras */
+.ticker{background:#ff2e88;color:#000;border-bottom:2px solid #000;overflow:hidden;white-space:nowrap;font:20px/1.3 VT323,"Courier New",monospace}
+.ticker .tk{display:inline-flex;animation:tk 28s linear infinite}
+.ticker span{padding:1px 0}
+@keyframes tk{to{transform:translateX(-50%)}}
+.cur{color:#ff2e88;text-shadow:none;margin-left:4px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ticker .tk,.cur{animation:none}}
+.badges{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:14px 0 0;padding:0}
+.badges li{font:18px/1 VT323,monospace;color:#000;background:#9dff00;padding:4px 8px 3px;border:2px outset #c8ff6a;box-shadow:2px 2px 0 #000}
+.badges li:nth-child(2){background:#ffe14d;border-color:#fff08f}
+.badges li:nth-child(3){background:#6fe3ff;border-color:#b5f1ff}
+.gal{margin:18px 0 0}
+.gal figcaption{font:14px "Courier New",monospace;color:#ff2e88;font-weight:700;margin-bottom:8px}
+.gal div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gal a{display:block;background:#c0c0c0;border:2px outset #eee;padding:3px;color:#000;text-decoration:none;box-shadow:3px 3px 0 #000;transition:transform .15s}
+.gal a:hover,.gal a:focus-visible{transform:translate(-2px,-2px) rotate(-1deg);box-shadow:5px 5px 0 #ff2e88}
+.gal img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border:1px solid #000}
+.gal span{display:block;font:16px/1.1 VT323,monospace;padding:3px 2px 0;text-align:center}
+@media(max-width:760px){.badges{margin-top:10px}.badges{gap:6px}.badges li{font-size:15px;padding:3px 6px 2px}.gal{margin-top:12px}.gal figcaption{font-size:12px}.gal div{gap:6px}.gal span{font-size:13px}.ticker{font-size:17px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap"><span class="logo"><i></i>RoomScan</span><small>online · #roomscan</small></div></header>
+<div class="ticker" aria-hidden="true"><div class="tk"><span>★ walk ur room in 3D ★ remix the look ★ free picks that fit ur space ★ no sign-up ★ photos stay on ur phone ★ share ur room ★&nbsp;</span><span>★ walk ur room in 3D ★ remix the look ★ free picks that fit ur space ★ no sign-up ★ photos stay on ur phone ★ share ur room ★&nbsp;</span></div></div>
 
 <section class="hero"><div class="wrap">
   <div>
-    <h1>Scan your room.<br>Walk it in 3D.</h1>
+    <h1>Scan your room.<br>Walk it in 3D.<span class="cur" aria-hidden="true">_</span></h1>
     <p>Snap a few photos. RoomScan reads your style, builds a 3D room you can walk around, lets you remix the look, and finds picks that fit your space and budget.</p>
     <ol class="steps"><li><b>1</b>add ur room pics</li><li><b>2</b>pick a budget + vibe</li><li><b>3</b>hit scan, walk round ur room in 3D</li><li><b>4</b>remix it till u love it</li></ol>
+    <ul class="badges"><li>FREE</li><li>NO SIGN-UP</li><li>PHOTOS STAY ON UR PHONE</li></ul>
+    <figure class="gal" id="gal"><figcaption>&lt;RoomScan_bot&gt; one room, 3 remixes:</figcaption>
+      <div><a href="#" data-g><img src="look-cabin.jpg" alt="Room remixed as Cosy cabin" loading="lazy" width="480" height="300"><span>cosy cabin</span></a><a href="#" data-g><img src="look-gamer.jpg" alt="Room remixed as Gamer red alert" loading="lazy" width="480" height="300"><span>gamer red alert</span></a><a href="#" data-g><img src="look-ocean.jpg" alt="Room remixed as Ocean calm" loading="lazy" width="480" height="300"><span>ocean calm</span></a></div></figure>
   </div>
   <div class="drop" id="drop">
     <svg viewBox="0 0 400 230" aria-hidden="true">
@@ -1305,6 +1330,9 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   const lim=await s.limits?.();if(lim&&!lim.images){$('msg').hidden=false;$('msg').textContent='Photo scanning is not available here. You can still see an example.';return}
   SAMPLE=s;if(lim&&typeof lim.images==='number'&&lim.images>0)MAXIMG=lim.images;drawThumbs();if(S.res)drawRes()}catch(e){}})();
 }
+
+document.querySelectorAll('#gal [data-g]').forEach(a=>a.onclick=e=>{e.preventDefault();const d=document.getElementById('demo');d&&d.click()});
+document.querySelectorAll('#gal img').forEach(im=>im.addEventListener('error',()=>{const g=document.getElementById('gal');g&&(g.hidden=true)}));
 </script>
 </body>
 </html>

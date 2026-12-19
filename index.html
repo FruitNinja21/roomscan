@@ -520,9 +520,6 @@ h1,h2,h3{text-wrap:balance}p,.why,small{text-wrap:pretty}
  #views button,#legend button,.chips button,#filt button,#roomBox button{min-height:44px}
  .lock,#res .sw span,.hint3d,#hint3d{font-size:12px!important}
 }
-/* option A: tidy cards */
-html[data-opt=a] .card .why{-webkit-line-clamp:1}
-html[data-opt=a] .card.all .why{-webkit-line-clamp:unset}
 /* option B: picks as a chat log */
 html[data-opt=b] #picks{display:block;background:#000;border:2px inset #3c3c3c;padding:4px 0;box-shadow:4px 4px 0 #000}
 html[data-opt=b] #picks .card{background:none;border:0;box-shadow:none;border-bottom:1px dashed #262626;border-radius:0;padding:10px 12px;animation:none}
@@ -530,14 +527,6 @@ html[data-opt=b] #picks .card:last-child{border-bottom:0}
 html[data-opt=b] #picks .pri::before{content:"<RoomScan_bot> ";color:#ff2e88;font-family:VT323,monospace;font-size:16px}
 html[data-opt=b] #picks .card h3{font-size:16px}
 html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
-/* option C: swipe through picks on phones */
-@media(max-width:760px){
- html[data-opt=c] #picks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:4px 16px 14px;margin:0 -16px;scrollbar-width:none;overscroll-behavior-x:contain}
- html[data-opt=c] #picks::-webkit-scrollbar{display:none}
- html[data-opt=c] #picks .card{flex:0 0 84%;scroll-snap-align:center;animation:none}
- html[data-opt=c] #swipeN{display:block}
-}
-#swipeN{display:none;font:16px VT323,monospace;color:#9dff00;margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -611,7 +600,6 @@ html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
   </details>
   <div id="pickTop"></div><div class="bar"><h2>Your picks</h2><div class="chips" id="filt"></div></div>
   <ul class="grid" id="picks"></ul>
-  <p id="swipeN" aria-hidden="true">swipe for more picks →</p>
   <div class="bar"><span class="note" id="tot"></span><div class="go"><button class="btn ghost" id="copy">Copy my list</button><button class="btn ghost" id="more">More picks</button></div></div>
   <p class="note" data-local="Picks and prices are estimates; check the store for the current price. Links open a store search for each item.">Picks and prices are Claude's estimates; check the store for the current price. Links open a store search for each item.</p>
   </div></div>
@@ -640,7 +628,7 @@ html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
 </div></footer>
 
 <script>
-try{const o=new URLSearchParams(location.search).get('opt');if(/^[abc]$/.test(o||''))document.documentElement.dataset.opt=o}catch(e){}
+document.documentElement.dataset.opt='b';
 {
 // ===== Settings: paste your affiliate tracking IDs here once you have them =====
 const AFFILIATE={

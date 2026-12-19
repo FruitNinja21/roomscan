@@ -1089,8 +1089,11 @@ $('demo').addEventListener('click',()=>{V.fx='build';S.res=clean(EXAMPLE);S.save
 // ---- 3D room: built from the layout Claude estimates; 3D, top and walk-in views; recommended picks placed and labelled ----
 const V={tags:(()=>{try{const t=localStorage.getItem('rs-tags');if(t)return t==='1'}catch(e){}return !matchMedia('(max-width:760px)').matches})(),joy:{x:0,y:0},blk:[],edit:false,mode:'orbit',yaw:0,pitch:0,mv:{},dirty:true,walls:[],tall:68,night:false,hideCat:new Set(),ownLabels:false};
 try{V.tall=+localStorage.getItem('rs-tall')||68}catch(e){V.tall=68}
-$('tall').innerHTML=Array.from({length:23},(_,i)=>58+i).map(n=>`<option value="${n}"${n===V.tall?' selected':''}>${Math.floor(n/12)}'${n%12}"</option>`).join('');
-const eye=()=>V.tall*.0254*.936,seat=()=>.45+V.tall*.0254*.44;
+// silly sizes first, then real heights. value is in inches
+const TALLS=[[2,'🐜 ant'],[4,'🐭 mouse'],[10,'🐈 cat'],[20,'🐕 dog'],[32,'👶 toddler'],[44,'🧒 kid'],...Array.from({length:12},(_,i)=>[56+i*2]),[84,'🏀 7\'0"'],[100,'🦒 giant']];
+if(!TALLS.some(t=>t[0]===V.tall))V.tall=68;
+$('tall').innerHTML=TALLS.map(([n,l])=>`<option value="${n}"${n===V.tall?' selected':''}>${l||Math.floor(n/12)+"'"+n%12+'"'}</option>`).join('');
+const eye=()=>Math.max(.025,Math.min((V.room?.h||2.5)-.1,V.tall*.0254*.936)),seat=()=>Math.max(eye(),.45+V.tall*.0254*.44*(V.tall<40?0:1)),tiny=()=>eye()<.35;
 const CATC={Lighting:'#ffcc00',Bedding:'#ff7ab5',Storage:'#5aa9ff',Decor:'#ff2e88',Desk:'#9dff00',Gaming:'#b46bff',Comfort:'#ff8c3a',Plants:'#3ddc84',Organisation:'#4fd1c5',Tech:'#00e5ff',Other:'#d0d0d0'};
 const catColor=c=>CATC[c]||CATC.Other;
 let T3=null;
@@ -1101,6 +1104,14 @@ const mat=(c,glow,o={})=>{const k=c+'|'+(glow||'')+'|'+(o.r??'')+'|'+(o.m??'');i
   const col=new THREE.Color(c).convertSRGBToLinear();
   return mats[k]=new THREE.MeshStandardMaterial({color:col,roughness:o.r??.75,metalness:o.m??.02,emissive:glow?col:new THREE.Color(0),emissiveIntensity:glow?(+glow||.6):0})};
 const shade=(c,f)=>{const n=parseInt(c.slice(1),16),ch=s=>Math.max(0,Math.min(255,Math.round(((n>>s)&255)*f)));return '#'+[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')};
+// soft round glow / shadow / light-patch textures, drawn once
+const TEX={};const softTex=(k)=>{if(TEX[k])return TEX[k];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');let gr;
+  if(k==='patch'){gr=x.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
+    const sd=x.createLinearGradient(0,0,64,0);sd.addColorStop(0,'rgba(0,0,0,1)');sd.addColorStop(.18,'rgba(0,0,0,0)');sd.addColorStop(.82,'rgba(0,0,0,0)');sd.addColorStop(1,'rgba(0,0,0,1)');x.globalCompositeOperation='destination-out';x.fillStyle=sd;x.fillRect(0,0,64,64)}
+  else{gr=x.createRadialGradient(32,32,0,32,32,32);const a=k==='shadow'?[.55,.3,0]:[1,.35,0];gr.addColorStop(0,`rgba(255,255,255,${a[0]})`);gr.addColorStop(.45,`rgba(255,255,255,${a[1]})`);gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64)}
+  return TEX[k]=new THREE.CanvasTexture(c)};
+// a glow you can see around a light bulb, window or LED
+const glowAt=(g,x,y,z,col,size,op)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex('glow'),color:col,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));sp.position.set(x,y,z);sp.scale.setScalar(size);g.add(sp);return sp};
 const shadowy=m=>{m.castShadow=true;m.receiveShadow=true;return m};
 const box=(g,w,h,d,x,y,z,c,glow,o)=>{const m=shadowy(new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),mat(c,glow,o)));m.position.set(x,y+h/2,z);g.add(m);return m};
 const cyl=(g,r1,r2,h,x,y,z,c,glow,o)=>{const m=shadowy(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),mat(c,glow,o)));m.position.set(x,y+h/2,z);g.add(m);return m};
@@ -1157,6 +1168,7 @@ const makeItem=(it,W,D,pick)=>{const g=new THREE.Group();let {x,z,y,rot}=it;
   if(WALLTYPES.includes(it.type)){({x,z,y,rot}=wallSnap(it,W,D));SHAPES.flat(g,it.w,it.h,.02,it.color,it.type)}
   else if(SHAPES[it.type])SHAPES[it.type](g,it.w,it.h,it.d,it.color,it.type);else box(g,it.w,it.h,it.d,0,0,0,it.color);
   g.position.set(x,y,z);g.rotation.y=rot*Math.PI/180;g.userData={name:it.name,it,pick,src:it.src||it};
+  if(!WALLTYPES.includes(it.type)&&!['rug','strip','throw'].includes(it.type)&&y<.05){const sh=new THREE.Mesh(new THREE.PlaneGeometry(it.w*1.35+.15,it.d*1.35+.15),new THREE.MeshBasicMaterial({map:softTex('shadow'),color:0,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.004;sh.renderOrder=1;sh.raycast=()=>{};g.add(sh)}
   if(pick&&!WALLTYPES.includes(it.type)&&it.type!=='strip'&&it.type!=='throw'&&y<.05){const r=Math.max(it.w,it.d)*.62+.04;
     const ring=new THREE.Mesh(new THREE.RingGeometry(r,r+.035,40),new THREE.MeshBasicMaterial({color:catColor(pick.category),side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(0,.012,0);g.add(ring)}
   g.userData.top=new THREE.Vector3(x,y+(it.type==='rug'?.05:it.type==='strip'?.05:it.h)+.08,z);
@@ -1175,7 +1187,7 @@ const ONTOP=['small','monitor'];
 // picks that belong next to something already in the room
 const ANCHOR=[[/sofa|couch|arm tray|side table|ottoman/i,['sofa']],[/bedside|night ?stand|alarm|white noise|sunrise|pet bed/i,['bed']],[/gaming chair|desk chair|office chair|chair mat/i,['desk','table']],
   [/floor lamp/i,['sofa','bed','chair']],[/bean ?bag|floor cushion/i,['tv','sofa']],[/plant stand|plant/i,['plant']],[/bookshel|bookcase/i,['desk','bed']],[/fridge/i,['desk','tv']],[/speaker/i,['tv','desk']]];
-const footprint=it=>{const s=Math.abs(Math.round(it.rot/90))%2===1;return {x:it.x,z:it.z,hw:(s?it.d:it.w)/2,hd:(s?it.w:it.d)/2}};
+const footprint=it=>{const s=Math.abs(Math.round(it.rot/90))%2===1;return {x:it.x,z:it.z,hw:(s?it.d:it.w)/2,hd:(s?it.w:it.d)/2,t:it.type}};
 const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanItem({...p.place,name:p.name},R.w,R.d);p.ok=true}});const W=R.w,D=R.d,occ=R.items.concat(picks.filter(p=>p.place).map(p=>p.place)).filter(i=>!WALLTYPES.includes(i.type)&&i.type!=='rug'&&i.type!=='throw'&&i.y<.05).map(footprint);
   const doorP={s:[R.door.at*W,D],n:[R.door.at*W,0],w:[0,R.door.at*D],e:[W,R.door.at*D]}[R.door.wall];occ.push({x:doorP[0],z:doorP[1],hw:.6,hd:.6});
   const desk=R.items.find(i=>i.type==='desk'||i.type==='table'),bed=R.items.find(i=>i.type==='bed');let wallN=0,deskN=0,bedN=0;
@@ -1206,8 +1218,8 @@ const init3=()=>{if(V.r)return;const st=$('stage');
   const size=()=>{const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;V.r.setSize(w,h,false);V.cam.aspect=w/h;V.cam.updateProjectionMatrix();V.dirty=true};
   const ro3=new ResizeObserver(size);ro3.observe(st);size();
   let down=null;
-  V.r.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,V.yaw,V.pitch,e.pointerId];$('hint3d').hidden=true});
-  addEventListener('pointermove',e=>{if(V.mode!=='walk'||!down||e.pointerId!==down[4])return;const k=2.4/st.clientWidth;V.yaw=down[2]+(e.clientX-down[0])*k*1.4;V.pitch=Math.max(-1.3,Math.min(1.2,down[3]+(e.clientY-down[1])*k*1.4));V.dirty=true});
+  V.r.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,V.tyaw??V.yaw,V.tpitch??V.pitch,e.pointerId];$('hint3d').hidden=true});
+  addEventListener('pointermove',e=>{if(V.mode!=='walk'||!down||e.pointerId!==down[4])return;const k=2.4/st.clientWidth;V.tyaw=down[2]+(e.clientX-down[0])*k*1.4;V.tpitch=Math.max(-1.3,Math.min(1.2,down[3]+(e.clientY-down[1])*k*1.4));V.dirty=true});
   addEventListener('pointerup',e=>{if(down&&e.pointerId!==down[4])return;if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&e.target===V.r.domElement)tap(e);down=null});
   // PC: WASD / arrow keys walk (jumps into walk mode), Q/E or left/right arrows turn, Shift runs
   const KEYS={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',KeyQ:'tl',KeyE:'tr',ShiftLeft:'run',ShiftRight:'run'};
@@ -1224,15 +1236,21 @@ const init3=()=>{if(V.r)return;const st=$('stage');
       const tF=Math.max(-1,Math.min(1,(V.mv.f|0)-(V.mv.b|0)+curve(-V.joy.y))),ts=Math.max(-1,Math.min(1,(V.mv.r|0)-(V.mv.l|0)+curve(V.joy.x))),tt=(V.mv.tr|0)-(V.mv.tl|0);
       // ease in and out so walking feels smooth instead of jerky
       const ease=1-Math.exp(-dt*9);vel.f+=(tF-vel.f)*ease;vel.s+=(ts-vel.s)*ease;vel.t+=(tt-vel.t)*(1-Math.exp(-dt*12));
-      if(Math.abs(vel.t)>.01){V.yaw-=vel.t*1.9*dt;V.dirty=true}
-      const f=vel.f,sx=vel.s;
-      if(Math.abs(f)>.01||Math.abs(sx)>.01){const sy=Math.sin(V.yaw),cy=Math.cos(V.yaw),sp=(V.mv.run?2.6:1.4)*dt,p=V.cam.position;
+      if(V.tyaw==null){V.tyaw=V.yaw;V.tpitch=V.pitch}
+      if(Math.abs(vel.t)>.01){V.tyaw-=vel.t*1.9*dt;V.dirty=true}
+      // look follows the drag with a short glide, so turning never feels twitchy
+      const lk=1-Math.exp(-dt*16),dy=V.tyaw-V.yaw,dp=V.tpitch-V.pitch;if(Math.abs(dy)>1e-4||Math.abs(dp)>1e-4){V.yaw+=dy*lk;V.pitch+=dp*lk;V.dirty=true}
+      const f=vel.f,sx=vel.s,moving=Math.abs(f)>.01||Math.abs(sx)>.01,small=tiny();
+      // a little wider view when running or tiny; eases so it never snaps
+      const fv=72+(V.mv.run&&moving&&!calm.matches?7:0)+(small?14:0);if(Math.abs(V.cam.fov-fv)>.05){V.cam.fov+=(fv-V.cam.fov)*(1-Math.exp(-dt*6));V.cam.updateProjectionMatrix();V.dirty=true}
+      if(moving){const sy=Math.sin(V.yaw),cy=Math.cos(V.yaw),sz=Math.max(.5,Math.min(1.15,Math.sqrt(V.tall/68))),sp=(V.mv.run?2.6:1.4)*sz*dt,p=V.cam.position;
         // slide along furniture instead of walking through it
-        const nx=Math.max(.2,Math.min(R.w-.2,p.x+(-sy*f+cy*sx)*sp)),nz=Math.max(.2,Math.min(R.d-.2,p.z+(-cy*f-sy*sx)*sp)),stuck=blocked(p.x,p.z);
+        const m=gap(),nx=Math.max(m,Math.min(R.w-m,p.x+(-sy*f+cy*sx)*sp)),nz=Math.max(m,Math.min(R.d-m,p.z+(-cy*f-sy*sx)*sp)),stuck=blocked(p.x,p.z);
         if(stuck||!blocked(nx,p.z))p.x=nx;if(stuck||!blocked(p.x,nz))p.z=nz;
-        const amt=Math.min(1,Math.hypot(f,sx));if(!calm.matches){bob+=dt*amt*(V.mv.run?13:9);}const by=calm.matches?0:Math.sin(bob)*.012*amt;
+        const amt=Math.min(1,Math.hypot(f,sx));if(!calm.matches){bob+=dt*amt*(V.mv.run?13:9)*(small?2.2:1);}const by=calm.matches?0:Math.sin(bob)*(V.mv.run?.018:.012)*amt*Math.min(1,eye()/1.2);
         if(p.y<eye()-.2)p.y=Math.min(eye(),p.y+dt*2);else p.y=eye()+by;
         markSpot(-1);V.dirty=true}
+      else{const p=V.cam.position,d=eye()-p.y;if(Math.abs(d)<.03&&Math.abs(d)>3e-4){p.y+=d*(1-Math.exp(-dt*8));V.dirty=true}}
       V.cam.rotation.set(V.pitch,V.yaw,0,'YXZ')}
     if(V.anim)stepFx(now);
     if(V.dirty&&R){V.dirty=false;
@@ -1273,10 +1291,11 @@ Reply with only JSON: {"name":max 40 chars,"why":one sentence why it suits this 
     const old=p.name;p.name=String(o.name).slice(0,60);p.why=String(o.why||'').slice(0,160);p.price=Math.max(0,Math.round(+o.price||0));p.query=String(o.query||o.name).slice(0,90);
     if(p.place)p.place.name=p.name;S.saved=S.saved.filter(n=>n!==old);busy=false;drawRes();openPick(p)}
   catch(e){busy=false;btn.textContent=e&&e.code==='rate_limited'?'Busy, try soon':'Try again';sw.querySelectorAll('button').forEach(x=>x.disabled=false)}};
+const nearWall=(x,z)=>(V.walls||[]).slice().sort((p,q)=>Math.hypot(p.m.position.x-x,p.m.position.z-z)-Math.hypot(q.m.position.x-x,q.m.position.z-z))[0];
 const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R.opts.mood][1])||S.res?.theme?.light||{};
   // every light has a source you can see: the window (sun + sky), the ceiling fixture, lamps, LED strips.
   // the only soft fill is light bouncing off the walls, so it takes the wall colour and stays low
-  const wc=new THREE.Color(R.wall||'#d9d3e3');g.add(new THREE.HemisphereLight(wc.clone().lerp(new THREE.Color(n?'#1a2238':'#ffffff'),.5),new THREE.Color(R.floor||'#6a5a4a').multiplyScalar(.6),n?.05:.22));
+  const wc=new THREE.Color(R.wall||'#d9d3e3');g.add(new THREE.HemisphereLight(wc.clone().lerp(new THREE.Color(n?'#1a2238':'#ffffff'),.5),new THREE.Color(R.floor||'#6a5a4a').multiplyScalar(.6),n?.04:.17));
   // daylight through the first window, casting shadows across the room
   const win=R.windows[0];
   if(win&&!n){const p={n:[win.at*W,-2],s:[win.at*W,D+2],w:[-2,win.at*D],e:[W+2,win.at*D]}[win.wall];
@@ -1284,18 +1303,26 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R
     sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera,M=Math.max(W,D);sc.left=-M;sc.right=M;sc.top=M;sc.bottom=-M;sc.near=.5;sc.far=M*4;sun.shadow.bias=-.0006;sun.shadow.radius=4}
   // sky light spilling in just inside each window (blue moonlight at night)
   (R.windows||[]).slice(0,3).forEach(w=>{const ins={n:[w.at*W,.35],s:[w.at*W,D-.35],w:[.35,w.at*D],e:[W-.35,w.at*D]}[w.wall];if(!ins)return;
-    const l=new THREE.PointLight(n?'#7f93c9':'#dfeaff',n?.25:.7,Math.max(W,D)*1.4,1.5);l.position.set(ins[0],H*.62,ins[1]);g.add(l)});
+    const l=new THREE.PointLight(n?'#7f93c9':'#dfeaff',n?.25:.7,Math.max(W,D)*1.4,1.5);l.position.set(ins[0],H*.62,ins[1]);g.add(l);
+    // the window itself glows, and by day a patch of sunlight lands on the floor in front of it
+    const wx={n:[w.at*W,.06],s:[w.at*W,D-.06],w:[.06,w.at*D],e:[W-.06,w.at*D]}[w.wall],wl=nearWall(wx[0],wx[1]);
+    const gl=glowAt(g,wx[0],1.47,wx[1],n?'#5b6fb0':'#dff0ff',w.w*1.5,n?.18:.32);if(wl)wl.extras.push(gl);
+    if(!n){const pg=new THREE.Group(),len=Math.min(1.8,Math.max(W,D)*.45),pm=new THREE.Mesh(new THREE.PlaneGeometry(w.w*1.05,len),new THREE.MeshBasicMaterial({map:softTex('patch'),color:'#ffe2b0',transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));
+      pm.rotation.x=-Math.PI/2;pm.position.set(0,.008,len/2+.12);pm.raycast=()=>{};pg.add(pm);pg.rotation.y={n:0,s:Math.PI,w:Math.PI/2,e:-Math.PI/2}[w.wall];
+      pg.position.set(...{n:[w.at*W,0,0],s:[w.at*W,0,D],w:[0,0,w.at*D],e:[W,0,w.at*D]}[w.wall]);g.add(pg)}});
   // ceiling light
-  const cl=new THREE.PointLight(TL.ceil||'#ffe7c4',n?.35:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
+  const cl=new THREE.PointLight(TL.ceil||'#ffe7c4',n?.3:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
+  if(V.ceil)glowAt(V.ceil,W/2,H-.1,D/2,TL.ceil||'#ffe7c4',.9,n?.55:.25);
   // lamps glow warm, stronger at night; the first one casts shadows
   let k=0;const all=R.items.concat((S.res?.picks||[]).filter(shown).map(p=>p.place));
-  all.forEach(it=>{if(k>=4)return;if(it.type==='lamp'||it.type==='floorlamp'){const l=new THREE.PointLight(TL.lamp||'#ffc98a',n?1.4:.5,4.5,1.6);l.position.set(it.x,it.y+it.h*.78,it.z);
+  all.forEach(it=>{if(k>=4)return;if(it.type==='lamp'||it.type==='floorlamp'){const l=new THREE.PointLight(TL.lamp||'#ffc98a',n?1.4:.5,4.5,1.6);l.position.set(it.x,it.y+it.h*.78,it.z);glowAt(g,it.x,it.y+it.h*.76,it.z,TL.lamp||'#ffc98a',it.type==='floorlamp'?.75:.55,n?.7:.3);
       if(k===0&&n){l.castShadow=true;l.shadow.mapSize.set(512,512);l.shadow.bias=-.002}g.add(l);k++}
-    if(it.type==='strip'&&n){const l=new THREE.PointLight(it.color,.6,3,2);l.position.set(it.x,it.y-.1,it.z+.2);g.add(l);k++}});
+    if(it.type==='strip'&&n){const l=new THREE.PointLight(it.color,.6,3,2);l.position.set(it.x,it.y-.1,it.z+.2);g.add(l);k++;glowAt(g,it.x,it.y,it.z,it.color,.9,.35)}});
   // a remix's glow lights wash colour along the top of the walls
   // a remix's glow comes from LED strips you can see along the top of the side walls
   (TL.glow||[]).slice(0,2).forEach((c,i)=>{const x=i?W-.03:.03,strip=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,D*.8),new THREE.MeshBasicMaterial({color:c}));strip.position.set(x,H-.06,D/2);g.add(strip);const near=(V.walls||[]).slice().sort((p,q)=>Math.hypot(p.m.position.x-x,p.m.position.z-D/2)-Math.hypot(q.m.position.x-x,q.m.position.z-D/2))[0];if(near)near.extras.push(strip);
-    [D*.3,D*.7].forEach(z=>{const l=new THREE.PointLight(c,n?.7:.28,Math.max(W,D)*1.1,1.6);l.position.set(i?W-.2:.2,H-.15,z);g.add(l)})});
+    [D*.3,D*.7].forEach(z=>{const l=new THREE.PointLight(c,n?.7:.28,Math.max(W,D)*1.1,1.6);l.position.set(i?W-.2:.2,H-.15,z);g.add(l);if(n&&near)near.extras.push(glowAt(g,x,H-.08,z,c,.8,.3))})});
+  if(V.r)V.r.toneMappingExposure=n?.92:1.02;
   V.scene.background=new THREE.Color(n?'#05050a':'#0b0b0c')};
 const floorTex=(c,type='wood')=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
   if(type!=='wood'){floorPattern(x,c,type);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
@@ -1415,7 +1442,8 @@ $('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   const c=b.dataset.c;V.hideCat.has(c)?V.hideCat.delete(c):V.hideCat.add(c);
   build3()});
 
-const blocked=(x,z)=>V.blk.some(o=>Math.abs(o.x-x)<o.hw+.2&&Math.abs(o.z-z)<o.hd+.2);
+const UNDER=['desk','chair','table','nightstand'],gap=()=>Math.min(.2,.04+eye()*.1);
+const blocked=(x,z)=>{const m=gap(),t=tiny();return V.blk.some(o=>!(t&&UNDER.includes(o.t))&&Math.abs(o.x-x)<o.hw+m&&Math.abs(o.z-z)<o.hd+m)};
 // joystick: drag the knob; how far you push sets the speed
 {const pad=$('pad'),knob=$('knob');let id=null;
   const move=e=>{const b=pad.getBoundingClientRect(),r=b.width/2;let dx=e.clientX-b.left-r,dy=e.clientY-b.top-r;const L=Math.hypot(dx,dy),m=r-20;if(L>m){dx*=m/L;dy*=m/L}
@@ -1462,10 +1490,10 @@ const spotsFor=()=>{const R=V.room;if(!R)return[];const dw=R.door.wall,at=R.door
   return out.slice(0,5)};
 const drawSpots=()=>{V.spots=spotsFor();$('spots').innerHTML=V.spots.map((t,i)=>`<button data-i="${i}">${esc(t.n)}</button>`).join('')};
 const markSpot=i=>document.querySelectorAll('#spots button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
-const goSpot=i=>{const t=V.spots[i];if(!t)return;V.cam.position.set(t.p[0],t.sit?seat():eye(),t.p[1]);V.yaw=t.y;V.pitch=-.12;markSpot(i);V.dirty=true};
+const goSpot=i=>{const t=V.spots[i];if(!t)return;V.cam.position.set(t.p[0],t.sit?seat():eye(),t.p[1]);V.yaw=V.tyaw=t.y;V.pitch=V.tpitch=tiny()?.08:-.12;markSpot(i);V.dirty=true};
 const setMode=(m,keep)=>{if(!V.r||!V.room)return;const R=V.room,was=V.mode;V.mode=m;const walk=m==='walk';
   V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;$('tallL').hidden=!walk;V.ceil.visible=walk;
-  V.cam.fov=walk?72:45;V.cam.updateProjectionMatrix();
+  V.cam.fov=walk?72+(tiny()?14:0):45;V.cam.updateProjectionMatrix();
   document.querySelectorAll('#views [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
   $('hint3d').textContent=walk?(matchMedia('(pointer:fine)').matches?'WASD to walk · Q/E or ←/→ to turn · Shift to run · drag to look':'Joystick to walk · drag to look · tap a label to shop'):V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap anything to shop';
   if(walk){if(!(keep&&was==='walk'))goSpot(0)}
@@ -1476,7 +1504,7 @@ const drawTags=()=>{$('tagsBtn').setAttribute('aria-pressed',V.tags);$('tagsBtn'
 $('tagsBtn').addEventListener('click',()=>{V.tags=!V.tags;try{localStorage.setItem('rs-tags',V.tags?'1':'0')}catch(e){}drawTags()});drawTags();
 $('views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='walk'&&V.edit)setEdit(false);setMode(b.dataset.v)});
 $('spots').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)goSpot(+b.dataset.i)});
-$('tall').addEventListener('change',()=>{V.tall=+$('tall').value;try{localStorage.setItem('rs-tall',V.tall)}catch(e){}if(V.mode==='walk'){const p=V.cam.position;p.y=p.y<eye()-.2?seat():eye();V.dirty=true}});
+$('tall').addEventListener('change',()=>{const old=eye();V.tall=+$('tall').value;try{localStorage.setItem('rs-tall',V.tall)}catch(e){}if(V.mode==='walk'){const p=V.cam.position;p.y=p.y<old-.2?seat():eye();V.dirty=true}});
 const show3d=async()=>{const R=S.res?.room;$('r3d').hidden=!R;if(!R)return;
   try{await load3();init3();build3()}catch(e){$('r3d').hidden=true}};
 

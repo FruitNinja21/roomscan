@@ -275,6 +275,11 @@ html{scroll-padding-top:56px}
 .gal img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border:1px solid #000}
 .gal span{display:block;font:16px/1.1 VT323,monospace;padding:3px 2px 0;text-align:center}
 @media(max-width:760px){.badges{margin-top:10px}.badges{gap:6px}.badges li{font-size:15px;padding:3px 6px 2px}.gal{margin-top:12px}.gal figcaption{font-size:12px}.gal div{gap:6px}.gal span{font-size:13px}.ticker{font-size:17px}}
+
+.btn.cam{background:#9dff00;color:#000;border-color:#c8ff6a}
+.btn.cam.done{background:#c0c0c0;border-color:#eee}
+.th{position:relative}.th.bad img{outline:3px solid #ffb000;outline-offset:-3px}
+.th .qw{position:absolute;left:2px;top:2px;max-width:calc(100% - 26px);overflow:hidden;white-space:nowrap;background:#ffb000;color:#000;font:12px/1 VT323,monospace;padding:2px 3px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -333,7 +338,9 @@ html{scroll-padding-top:56px}
       <rect x="250" y="204" width="134" height="14" fill="#000" stroke="#9dff00"/><rect x="252" y="206" width="84" height="10" fill="#9dff00" class="bar"/><text x="252" y="200" fill="#9dff00" font-family="VT323,monospace" font-size="14">scanning room... 62%</text>
     </svg>
     <div class="pick">
-      <label class="btn" for="file">Add photos</label>
+      <label class="btn cam" for="cam" id="camBtn" hidden>📷 <span id="camTxt">Shot 1: far wall</span></label>
+      <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+      <label class="btn" for="file" id="fileBtn">Add photos</label>
       <input id="file" type="file" accept="image/*" multiple hidden>
       <small data-local="Stand in the doorway and take 4 photos in this order: 1 the far wall, 2 the right wall, 3 the left wall, 4 turn round to the door side. Lights on, phone level, wide shots.">Up to 6 photos. Take wide shots from each corner, with the lights on.</small>
     </div>
@@ -424,12 +431,27 @@ const addFiles=async files=>{
   for(const f of files){if(shots.length>=6)break;
     try{if(f.type.startsWith('image/'))shots.push(await fromImage(f));else $('status').textContent='Only photos work here. Skipped '+f.name+'.'}
     catch(e){$('status').textContent='Could not read '+f.name+'. Try a JPG or PNG photo.'}}
-  drawThumbs();if(LOCAL&&shots.length&&!navigator.connection?.saveData)loadSSD().catch(()=>{})};
+  drawThumbs();await checkShots();if(LOCAL&&shots.length&&!navigator.connection?.saveData)loadSSD().catch(()=>{})};
+// photo check: flags dark or blurry shots (cheap, 160px greyscale)
+const qual=new WeakMap();
+const shotQ=async b=>{if(qual.has(b))return qual.get(b);let q='';try{const bm=await createImageBitmap(b);const W=160,H=Math.max(1,Math.round(160*bm.height/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0,W,H);bm.close&&bm.close();const d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H);let m=0;
+  for(let i=0;i<W*H;i++){g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];m+=g[i]}m/=W*H;
+  let s1=0,s2=0,n=0;for(let y=1;y<H-1;y++)for(let i=y*W+1;i<y*W+W-1;i++){const l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];s1+=l;s2+=l*l;n++}
+  const v=s2/n-(s1/n)**2;q=m<55?'dark':v<QBLUR?'blurry':''}catch(e){}qual.set(b,q);return q};
+let QBLUR=35;
+const checkShots=async()=>{const qs=await Promise.all(shots.map(shotQ));const els=$('thumbs').querySelectorAll('.th');
+  qs.forEach((q,i)=>{const el=els[i];if(!el)return;el.classList.toggle('bad',!!q);let w=el.querySelector('.qw');if(q&&!w){w=document.createElement('span');w.className='qw';el.appendChild(w)}if(w){w.hidden=!q;w.textContent=q==='dark'?'dark':'blurry'}});
+  const bad=qs.filter(Boolean).length;if(bad&&!busy)$('status').textContent=`${shots.length} photo${shots.length>1?'s':''} ready. ${bad} look${bad>1?'':'s'} ${qs.includes('dark')&&!qs.includes('blurry')?'dark':qs.includes('blurry')&&!qs.includes('dark')?'blurry':'dark or blurry'}: retake for a better room (lights on, hold still).`};
+const WALLTXT=['Shot 1: far wall','Shot 2: right wall','Shot 3: left wall','Shot 4: door side','Add an extra shot','Add an extra shot'];
+const drawCam=()=>{const b=$('camBtn');if(!b)return;b.hidden=!(LOCAL&&matchMedia('(pointer:coarse)').matches)||shots.length>=6;$('camTxt').textContent=WALLTXT[shots.length]||'';
+  $('fileBtn').textContent=b.hidden?'Add photos':'or pick from gallery';$('fileBtn').classList.toggle('ghost',!b.hidden);b.classList.toggle('done',shots.length>=4)};
+$('cam').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 const drawThumbs=()=>{
   [...$('thumbs').querySelectorAll('img')].forEach(i=>URL.revokeObjectURL(i.src));
   $('thumbs').innerHTML=shots.map((b,i)=>`<div class="th"><img alt="Room photo ${i+1}" src="${URL.createObjectURL(b)}">${LOCAL?`<span class="tl">${['1 Far wall','2 Right','3 Left','4 Door side','5 Extra','6 Extra'][i]}</span>`:''}<button data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('');
   $('scan').disabled=!shots.length||busy;
-  $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`:'Add at least one photo to start.'};
+  $('status').textContent=shots.length?`${shots.length} photo${shots.length>1?'s':''} ready.`+(LOCAL&&shots.length<4&&!$('camBtn').hidden?` Next: ${WALLTXT[shots.length].replace(/^Shot \d: /,'')}.`:''):'Add at least one photo to start.';drawCam();checkShots()};
 $('file').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){shots.splice(+b.dataset.x,1);drawThumbs()}});
 const drop=$('drop');
@@ -581,6 +603,7 @@ $('more').addEventListener('click',()=>scan(true));
 
 // ---- on-device scan: used on the public website, where Claude is not available. Runs on the visitor's own phone; photos never leave it ----
 const LOCAL=!window.claude;
+drawCam();
 const OD={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',ssd:'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'};
 let SSD=null;
 const loadSSD=()=>SSD||(SSD=(async()=>{if(!window.tf)await addScript(OD.tf);if(!window.cocoSsd)await addScript(OD.ssd);return cocoSsd.load({base:'lite_mobilenet_v2'})})().catch(e=>{SSD=null;throw e}));

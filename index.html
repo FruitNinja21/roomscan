@@ -484,6 +484,28 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
 .rmSaveMsg{font:13px "Courier New",monospace;color:#9dff00;flex-basis:100%;order:9}
 .rmSaveMsg:empty{display:none}
 
+
+/* cleaner results */
+#tagsBtn[aria-pressed=false]{opacity:.7}
+.r3d.notags #legend [data-c],.r3d.notags #legend [data-own]{display:none}
+#tallL[hidden]{display:none!important}
+@media(max-width:760px){
+ .vbar h2{display:none}
+ .vbar{margin-top:4px}
+ #views{flex-wrap:wrap!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}#views button{min-height:36px;padding:0 9px;font-size:13px}
+ #legend button{min-height:32px;padding:0 8px;font-size:12px}
+ .lab{font-size:11px!important;padding:3px 6px!important}
+ #hint3d{font-size:11px;max-width:calc(100% - 160px)}
+ .n3d{display:none}
+ #ssum{font-size:14px;line-height:1.5}
+ .palk{font-size:11px}
+ .rxbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .rxbar #remix{grid-column:1/-1;justify-content:center}
+ .rxbar .btn{justify-content:center;min-height:44px;font-size:14px;padding:0 8px}
+ .rxbar #themeMsg:not(:empty){grid-column:1/-1}
+ .rxbar #themeMsg{font-size:12px}.rxbar .note:empty{display:none}
+ .rnav a{font-size:16px!important;padding:4px 8px!important}
+}
 </style>
 </head>
 <body>
@@ -541,12 +563,12 @@ button,label,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-co
   <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
   <div class="split"><div class="sL">
   <div class="r3d" id="r3d" hidden>
-    <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button></div>
-      <label>Your height <select id="tall" aria-label="Your height"></select></label></div>
+    <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button><button id="tagsBtn" aria-pressed="true" title="Show or hide the shopping tags">🏷 tags</button></div>
+      <label id="tallL">Your height <select id="tall" aria-label="Your height"></select></label></div>
     <div class="chips legend" id="legend"></div>
     <div id="stage"><div class="ov" id="spots" hidden></div><div id="labels"></div><span id="tapped" hidden></span><div id="pinfo" hidden></div><div id="pad" hidden aria-label="Joystick: drag to walk"><span id="knob"></span></div><span id="hint3d">Drag to spin · pinch to zoom · tap anything</span></div>
     <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
-    <p class="note" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
+    <p class="note n3d" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
     <details class="det" id="roomBox"><summary><span>Room settings: size, floor, walls, lights, furniture</span><b>edit ▾</b></summary>
       <div class="ropts"><h4>Room size</h4><div class="chips" id="roSize"></div><h4>Floor</h4><div class="chips sw" id="roFloor"></div><h4>Walls</h4><div class="chips sw" id="roWall"></div>
       <h4>Lighting</h4><div class="chips" id="roMood"></div><h4>Add furniture</h4><div class="chips" id="roAdd"></div></div></details>
@@ -1065,7 +1087,7 @@ $('demo').addEventListener('click',()=>{V.fx='build';S.res=clean(EXAMPLE);S.save
 
 
 // ---- 3D room: built from the layout Claude estimates; 3D, top and walk-in views; recommended picks placed and labelled ----
-const V={joy:{x:0,y:0},blk:[],edit:false,mode:'orbit',yaw:0,pitch:0,mv:{},dirty:true,walls:[],tall:68,night:false,hideCat:new Set(),ownLabels:false};
+const V={tags:(()=>{try{const t=localStorage.getItem('rs-tags');if(t)return t==='1'}catch(e){}return !matchMedia('(max-width:760px)').matches})(),joy:{x:0,y:0},blk:[],edit:false,mode:'orbit',yaw:0,pitch:0,mv:{},dirty:true,walls:[],tall:68,night:false,hideCat:new Set(),ownLabels:false};
 try{V.tall=+localStorage.getItem('rs-tall')||68}catch(e){V.tall=68}
 $('tall').innerHTML=Array.from({length:23},(_,i)=>58+i).map(n=>`<option value="${n}"${n===V.tall?' selected':''}>${Math.floor(n/12)}'${n%12}"</option>`).join('');
 const eye=()=>V.tall*.0254*.936,seat=()=>.45+V.tall*.0254*.44;
@@ -1223,11 +1245,11 @@ const init3=()=>{if(V.r)return;const st=$('stage');
       // nearest first; skip any label that would overlap one already shown (tap the item itself to see it)
       const cp=V.cam.position,walk=V.mode==='walk',taken=[];
       (V.labels||[]).map(L=>({L,dist:L.obj.userData.top.distanceTo(cp)})).sort((a,b)=>a.dist-b.dist).forEach(({L,dist})=>{const o=L.obj;
-        if(!o.visible||(!o.userData.pick&&!V.ownLabels)||(walk&&dist>3.6)){L.el.hidden=true;return}
+        if(!V.tags||!o.visible||(!o.userData.pick&&!V.ownLabels)||(walk&&dist>3.6)){L.el.hidden=true;return}
         tmp.copy(o.userData.top).project(V.cam);const sx=(tmp.x+1)/2*w,sy=(1-tmp.y)/2*h;
         if(tmp.z>1||sx<0||sx>w||sy<(walk?96:28)||sy>h-8){L.el.hidden=true;return}
         const lw=L.w+8,r=[sx-lw/2,sy-30,sx+lw/2,sy+2];
-        if(taken.length>=(w<520?7:12)||taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1])){L.el.hidden=true;return}
+        if(taken.length>=(w<520?4:10)||taken.some(t=>r[0]<t[2]&&r[2]>t[0]&&r[1]<t[3]&&r[3]>t[1])){L.el.hidden=true;return}
         taken.push(r);L.el.hidden=false;L.el.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`})}
     requestAnimationFrame(loop)};
   loop()};
@@ -1407,7 +1429,7 @@ const floorHit=(e,y)=>{const b=V.r.domElement.getBoundingClientRect(),rc=new THR
 const itemAt=e=>{const rc=new THREE.Raycaster(),b=V.r.domElement.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},V.cam);
   const h=rc.intersectObjects((V.items||[]).filter(o=>o.visible),true)[0];let o=h&&h.object;while(o&&!o.userData?.it)o=o.parent;return o};
 const setEdit=on=>{V.edit=on;$('editBtn').setAttribute('aria-pressed',on);if(on&&V.mode==='walk')setMode('top');
-  $('hint3d').hidden=false;$('hint3d').textContent=on?'Drag anything to move it · tap it to turn it · tap Move things when done':'Drag to spin · pinch to zoom · tap a label to shop';V.dirty=true};
+  $('hint3d').hidden=false;$('hint3d').textContent=on?'Drag anything to move it · tap it to turn it · tap Move things when done':'Drag to spin · pinch to zoom · tap anything to shop';V.dirty=true};
 $('editBtn').addEventListener('click',()=>setEdit(!V.edit));
 const initEdit=()=>{if(V.editInit)return;V.editInit=true;const cv=V.r.domElement;let drag=null;
   cv.addEventListener('pointerdown',e=>{if(!V.edit||V.mode==='walk')return;const o=itemAt(e);if(!o)return;
@@ -1442,14 +1464,16 @@ const drawSpots=()=>{V.spots=spotsFor();$('spots').innerHTML=V.spots.map((t,i)=>
 const markSpot=i=>document.querySelectorAll('#spots button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===i));
 const goSpot=i=>{const t=V.spots[i];if(!t)return;V.cam.position.set(t.p[0],t.sit?seat():eye(),t.p[1]);V.yaw=t.y;V.pitch=-.12;markSpot(i);V.dirty=true};
 const setMode=(m,keep)=>{if(!V.r||!V.room)return;const R=V.room,was=V.mode;V.mode=m;const walk=m==='walk';
-  V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;V.ceil.visible=walk;
+  V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;$('tallL').hidden=!walk;V.ceil.visible=walk;
   V.cam.fov=walk?72:45;V.cam.updateProjectionMatrix();
   document.querySelectorAll('#views [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
-  $('hint3d').textContent=walk?(matchMedia('(pointer:fine)').matches?'WASD to walk · Q/E or ←/→ to turn · Shift to run · drag to look':'Joystick to walk · drag to look · tap a label to shop'):V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap a label to shop';
+  $('hint3d').textContent=walk?(matchMedia('(pointer:fine)').matches?'WASD to walk · Q/E or ←/→ to turn · Shift to run · drag to look':'Joystick to walk · drag to look · tap a label to shop'):V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap anything to shop';
   if(walk){if(!(keep&&was==='walk'))goSpot(0)}
   else{V.ctl.target.set(R.w/2,.6,R.d/2);const M=Math.max(R.w,R.d);
     if(!(keep&&was===m&&V.camSet)){V.camSet=true;if(m==='top')V.cam.position.set(R.w/2,M*2.2,R.d/2+.01);else V.cam.position.set(R.w/2+R.w*.85,M*1.35,R.d+R.d*.95)}V.ctl.update()}
   V.dirty=true};
+const drawTags=()=>{$('tagsBtn').setAttribute('aria-pressed',V.tags);$('tagsBtn').textContent=V.tags?'🏷 tags on':'🏷 tags off';$('r3d').classList.toggle('notags',!V.tags);V.dirty=true};
+$('tagsBtn').addEventListener('click',()=>{V.tags=!V.tags;try{localStorage.setItem('rs-tags',V.tags?'1':'0')}catch(e){}drawTags()});drawTags();
 $('views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;if(b.dataset.v==='walk'&&V.edit)setEdit(false);setMode(b.dataset.v)});
 $('spots').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)goSpot(+b.dataset.i)});
 $('tall').addEventListener('change',()=>{V.tall=+$('tall').value;try{localStorage.setItem('rs-tall',V.tall)}catch(e){}if(V.mode==='walk'){const p=V.cam.position;p.y=p.y<eye()-.2?seat():eye();V.dirty=true}});

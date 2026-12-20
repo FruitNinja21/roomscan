@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://storage.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RoomScan: scan your room, walk it in 3D, remix the look</title>
 <meta name="description" content="Free room scanner that runs on your phone. Snap your bedroom or dorm, walk around it in 3D, remix the colours and lighting, and get shopping picks that fit.">
@@ -661,7 +663,7 @@ const addFiles=async files=>{
   for(const f of files){if(shots.length>=6)break;
     try{if(f.type.startsWith('image/'))shots.push(await fromImage(f));else $('status').textContent='Only photos work here. Skipped '+f.name+'.'}
     catch(e){$('status').textContent='Could not read '+f.name+'. Try a JPG or PNG photo.'}}
-  drawThumbs();await checkShots();if(LOCAL&&shots.length&&!navigator.connection?.saveData){loadSSD().catch(()=>{});loadMN().catch(()=>{})}};
+  drawThumbs();await checkShots();if(LOCAL&&shots.length&&!navigator.connection?.saveData){loadSSD().catch(()=>{});loadMN().catch(()=>{})}if(shots.length)pre3()};
 // photo check: flags dark or blurry shots (cheap, 160px greyscale)
 const qual=new WeakMap();
 const shotQ=async b=>{if(qual.has(b))return qual.get(b);let q='';try{const bm=await createImageBitmap(b);const W=160,H=Math.max(1,Math.round(160*bm.height/bm.width)),c=document.createElement('canvas');c.width=W;c.height=H;
@@ -845,7 +847,7 @@ $('more').addEventListener('click',()=>scan(true));
 // ---- on-device scan: used on the public website, where Claude is not available. Runs on the visitor's own phone; photos never leave it ----
 const LOCAL=!window.claude;
 drawCam();if(LOCAL)$('privTxt').textContent=matchMedia('(max-width:760px)').matches?'🔒 ur pics never leave ur phone. nothing gets uploaded or saved, ever.':'🔒 no stealing ur pics. the scan runs right here on ur device. nothing gets uploaded, saved or shared, ever.';
-const OD={tf:'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',ssd:'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js'};
+const OD={tf:'lib/tf-4.22.0.min.js',ssd:'lib/coco-ssd-2.2.3.min.js'};
 let SSD=null,MN=null;
 // a second free scanner (MobileNet) that knows ~1000 everyday things; it looks at parts of each photo to catch furniture the first one misses
 const MNURL='https://storage.googleapis.com/tfjs-models/tfjs/mobilenet_v1_1.0_224/model.json';
@@ -1163,6 +1165,8 @@ const EXAMPLE={example:true,style:{name:'Cozy gamer hangout',summary:'You have a
    {name:'Framed football print set',why:'Keeps the fan theme but looks more grown-up than flags',category:'Decor',price:35,priority:'nice',query:'football stadium print set framed'},
    {name:'Ergonomic gaming chair',why:'Better support for long sessions, sized for tall people',category:'Gaming',price:220,priority:'splurge',query:'ergonomic gaming chair tall'},
    {name:'Wireless charging desk lamp',why:'One gadget for light and phone charging on a small desk',category:'Lighting',price:32,priority:'nice',query:'desk lamp wireless charger'}]};
+// start fetching the 3D code as soon as someone reaches for the example
+['pointerenter','pointerdown','focus'].forEach(ev=>$('demo').addEventListener(ev,()=>pre3(),{once:true}));
 $('demo').addEventListener('click',()=>{V.fx='build';S.res=clean(EXAMPLE);S.saved=[];S.filter='all';drawRes();$('res').scrollIntoView({behavior:'smooth',block:'start'})});
 
 
@@ -1177,8 +1181,10 @@ const eye=()=>Math.max(.025,Math.min((V.room?.h||2.5)-.1,V.tall*.0254*.936)),sea
 const CATC={Lighting:'#ffcc00',Bedding:'#ff7ab5',Storage:'#5aa9ff',Decor:'#ff2e88',Desk:'#9dff00',Gaming:'#b46bff',Comfort:'#ff8c3a',Plants:'#3ddc84',Organisation:'#4fd1c5',Tech:'#00e5ff',Other:'#d0d0d0'};
 const catColor=c=>CATC[c]||CATC.Other;
 let T3=null;
+// download the 3D code ahead of time without running it, so the chat stays smooth and the room appears fast later
+let P3=false;const pre3=()=>{if(P3||window.THREE)return;P3=true;['lib/three-r128.min.js','lib/OrbitControls-r128.js'].forEach(h=>{const l=document.createElement('link');l.rel='prefetch';l.as='script';l.href=h;document.head.appendChild(l)})};
 const _scr={};const addScript=src=>_scr[src]||(_scr[src]=new Promise((ok,no)=>{const a=document.createElement('script');a.src=src;a.onload=ok;a.onerror=no;document.head.appendChild(a)}).catch(e=>{delete _scr[src];throw e}));
-const load3=()=>T3||(T3=addScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js').then(()=>addScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js')));
+const load3=()=>T3||(T3=addScript('lib/three-r128.min.js').then(()=>addScript('lib/OrbitControls-r128.js')).catch(e=>{T3=null;throw e}));
 const mats={};
 const mat=(c,glow,o={})=>{const k=c+'|'+(glow||'')+'|'+(o.r??'')+'|'+(o.m??'');if(mats[k])return mats[k];
   const col=new THREE.Color(c).convertSRGBToLinear();
@@ -1315,7 +1321,7 @@ const init3=()=>{if(V.r)return;const st=$('stage');
   addEventListener('keyup',e=>{const k=KEYS[e.code];if(k)V.mv[k]=0});addEventListener('blur',()=>{V.mv={}});
   const vel={f:0,s:0,t:0};let bob=0;
   $('pad').querySelectorAll('button').forEach(b=>{const k=b.dataset.m;b.addEventListener('pointerdown',e=>{e.preventDefault();V.mv[k]=1});['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,()=>V.mv[k]=0))});
-  let last=performance.now();const vis=new THREE.Vector3(),tmp=new THREE.Vector3();
+  let last=performance.now(),last0=last;V.slow=0;const vis=new THREE.Vector3(),tmp=new THREE.Vector3();
   // stop drawing while the 3D view is scrolled away; start again when it comes back
   V.on=true;new IntersectionObserver(es=>{V.on=es[0].isIntersecting;if(V.on&&V.paused){V.paused=false;V.dirty=true;last=performance.now();requestAnimationFrame(loop)}}).observe(st);
   const loop=()=>{if(!V.on){V.paused=true;return}const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;const R=V.room;
@@ -1339,6 +1345,8 @@ const init3=()=>{if(V.r)return;const st=$('stage');
         markSpot(-1);V.dirty=true}
       else{const p=V.cam.position,d=eye()-p.y;if(Math.abs(d)<.03&&Math.abs(d)>3e-4){p.y+=d*(1-Math.exp(-dt*8));V.dirty=true}}
       V.cam.rotation.set(V.pitch,V.yaw,0,'YXZ')}
+    // if frames are slow while walking, drop to a lower resolution once so it stays smooth
+    if(V.mode==='walk'&&(Math.abs(vel.f)>.05||Math.abs(vel.s)>.05)&&!V.lowRes){V.ft=(V.ft||0)*.95+(now-last0)*.05;if(V.ft>34&&++V.slow>40){V.lowRes=true;V.r.setPixelRatio(1);size()}}else V.slow=0;last0=now;
     if(V.anim)stepFx(now);
     if(V.dirty&&R){V.dirty=false;
       if(V.mode!=='walk'){V.cam.getWorldDirection(vis);V.walls.forEach(w=>{const fade=V.mode==='top'?false:(w.n[0]*vis.x+w.n[1]*vis.z)<-.25;

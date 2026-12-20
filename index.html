@@ -1373,12 +1373,20 @@ const SIZES={armchair:[.8,.8,.85],rocker:[.6,.85,1],gamingchair:[.65,.65,1.3],st
   weights:[.45,.3,.2],punchbag:[.55,.55,1.6],fan:[.32,.32,.95],heater:[.35,.22,.55],clock:[.32,.03,.32],hooks:[.5,.06,.14],board:[.6,.02,.45],coatstand:[.45,.45,1.75],candle:[.09,.09,.12],vase:[.14,.14,.32],strip:[1.6,.02,.02],floorlamp:[.35,.35,1.6],lamp:[.25,.25,.45],rug:[1.6,1.1,.01],curtain:[1.2,.06,2],mirror:[.45,.02,1.3],art:[.6,.02,.8],flag:[1.1,.02,.65],plant:[.4,.4,.8],beanbag:[.85,.85,.6],chair:[.6,.6,1],
   bookcase:[.8,.3,1.2],shelf:[.6,.2,.25],basket:[.42,.42,.5],nightstand:[.45,.4,.55],table:[.5,.5,.5],monitor:[.6,.2,.45],small:[.3,.2,.15],throw:[.9,.6,.03]};
 const ONTOP=['small','monitor','candle','vase'];
+// things that sit out on open floor rather than against a wall
+const OPENFLOOR=['mat','beanbag','punchbag','weights'];
 // picks that belong next to something already in the room
 const ANCHOR=[[/sofa|couch|arm tray|side table|ottoman/i,['sofa']],[/bedside|night ?stand|alarm|white noise|sunrise|pet bed/i,['bed']],[/gaming chair|desk chair|office chair|chair mat/i,['desk','table']],
   [/floor lamp/i,['sofa','bed','chair']],[/bean ?bag|floor cushion/i,['tv','sofa']],[/plant stand|plant/i,['plant']],[/bookshel|bookcase/i,['desk','bed']],[/fridge/i,['desk','tv']],[/speaker/i,['tv','desk']]];
 const footprint=it=>{const s=Math.abs(Math.round(it.rot/90))%2===1;return {x:it.x,z:it.z,hw:(s?it.d:it.w)/2,hd:(s?it.w:it.d)/2,t:it.type}};
 const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanItem({...p.place,name:p.name},R.w,R.d);p.ok=true}});const W=R.w,D=R.d,occ=R.items.concat(picks.filter(p=>p.place).map(p=>p.place)).filter(i=>!WALLTYPES.includes(i.type)&&i.type!=='rug'&&i.type!=='throw'&&i.y<.05).map(footprint);
   const doorP={s:[R.door.at*W,D],n:[R.door.at*W,0],w:[0,R.door.at*D],e:[W,R.door.at*D]}[R.door.wall];occ.push({x:doorP[0],z:doorP[1],hw:.6,hd:.6});
+  // keep a path in from the door, and room in front of things you open or sit at
+  const inward={s:[0,-1],n:[0,1],w:[1,0],e:[-1,0]}[R.door.wall];occ.push({x:doorP[0]+inward[0]*1.1,z:doorP[1]+inward[1]*1.1,hw:inward[0]?.6:.45,hd:inward[0]?.45:.6});
+  R.items.filter(i=>['desk','table','wardrobe','dresser','cabinet','bookcase','tv','piano'].includes(i.type)&&i.y<.05).forEach(i=>{const r=i.rot*Math.PI/180,fx=Math.sin(r),fz=Math.cos(r),f=footprint(i),k=i.d/2+.35;
+    occ.push({x:i.x+fx*k,z:i.z+fz*k,hw:Math.abs(fz)>.5?f.hw:.3,hd:Math.abs(fz)>.5?.3:f.hd})});
+  // surfaces small things and lamps can stand on: desk first, then bedside tables and dressers
+  const surfs=R.items.filter(i=>['desk','table','nightstand','dresser','cabinet'].includes(i.type)&&i.y<.05).sort((a,b)=>(b.type==='desk')-(a.type==='desk')).map(i=>({i,n:0,max:i.type==='desk'||i.type==='table'?4:2}));
   const desk=R.items.find(i=>i.type==='desk'||i.type==='table'),bed=R.items.find(i=>i.type==='bed');let wallN=0,deskN=0,bedN=0;
   const free=(x,z,hw,hd)=>x-hw>.05&&x+hw<W-.05&&z-hd>.05&&z+hd<D-.05&&occ.every(o=>Math.abs(o.x-x)>o.hw+hw+.05||Math.abs(o.z-z)>o.hd+hd+.05);
   picks.forEach(p=>{if(p.place)return;let type=(PICKTYPE.find(([r])=>r.test(p.name))||[])[1]||CATTYPE[p.category]||'small';
@@ -1389,16 +1397,27 @@ const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanIt
       // wall spots, skipping any that would cover a window or the door
       const all=[[W*.3,0],[W*.7,0],[0,D*.4],[W,D*.4],[0,D*.7],[W,D*.7],[W*.5,D],[W*.15,0],[W*.85,0],[0,D*.2],[W,D*.2],[W*.25,D],[W*.75,D]];
       const clear=([x,z])=>{const wl=z===0?'n':z===D?'s':x===0?'w':'e',u=wl==='n'||wl==='s'?x/W:z/D,L=wl==='n'||wl==='s'?W:D;
+        if(type!=='curtain'&&R.items.some(i=>i.h>1.3&&!WALLTYPES.includes(i.type)&&(f=>Math.abs(f.x-x)<f.hw+.25&&Math.abs(f.z-z)<f.hd+.25)(footprint(i))))return false;
         return !(R.windows||[]).concat(R.door?[{...R.door,w:.9}]:[]).some(o=>o.wall===wl&&Math.abs(o.at-u)*L<(o.w||1)/2+.35)};
       const spots=all.filter(clear);const sp=(spots.length?spots:all)[wallN++%(spots.length||all.length)];it={...it,x:sp[0],z:sp[1],y:type==='curtain'?.2:1.3}}
-    else if(ONTOP.includes(type)&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1;const off=(deskN++-1.5)*.28;it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h,rot:desk.rot+180}}
-    else if(type==='lamp'&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1,off=(desk.w/2-.15)*(deskN++%2?1:-1);it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h}}
+    else if((ONTOP.includes(type)||type==='lamp')&&surfs.some(sf=>sf.n<sf.max)){const sf=surfs.find(q=>q.n<q.max),t=sf.i,r=t.rot*Math.PI/180;
+      // spread along the top from the ends inwards, a little back from the front edge
+      const k=sf.n++,step=Math.min(.32,(t.w-.12)/Math.max(1,sf.max-1)),lx=sf.max===1?0:(k%2?1:-1)*(Math.floor(k/2)+.5)*step*(sf.max>2?1:.9),lz=-Math.min(.08,t.d*.15);
+      it={...it,x:t.x+Math.cos(r)*lx+Math.sin(r)*lz,z:t.z-Math.sin(r)*lx+Math.cos(r)*lz,y:t.y+t.h,rot:t.rot}}
     else if(type==='rug'){it={...it,x:W/2,z:D/2+.2}}
-    else{let best=null;const an=(ANCHOR.find(([re])=>re.test(p.name))||[])[1],anc=an&&R.items.find(i=>an.includes(i.type));
-      for(let z=.3;z<D;z+=.15)for(let x=.3;x<W;x+=.15){const hw=w/2,hd=d/2;if(!free(x,z,hw,hd))continue;
-        const wd=Math.min(x,W-x,z,D-z),sc=anc?Math.hypot(x-anc.x,z-anc.z):wd+Math.abs(x-W/2)*.05;if(!best||sc<best[0])best=[sc,x,z]}
-      if(best){const [,x,z]=best;const ws={n:z,s:D-z,w:x,e:W-x},near=Object.keys(ws).sort((a,b)=>ws[a]-ws[b])[0];it={...it,x,z,rot:{n:0,s:180,w:90,e:270}[near]}}
-      else{it={...it,x:W/2,z:D/2}}
+    else{let best=null;const an=(ANCHOR.find(([re])=>re.test(p.name))||[])[1]||((ONTOP.includes(type)||type==='lamp')&&['bed','sofa']),anc=an&&R.items.find(i=>an.includes(i.type));
+      // tall things stay out of the way of windows
+      const winR=h>1.1?(R.windows||[]).map(o=>{const L=o.wall==='n'||o.wall==='s'?W:D,c=o.at*L,hw2=o.w/2+.1;return o.wall==='n'?{x:c,z:.3,hw:hw2,hd:.3}:o.wall==='s'?{x:c,z:D-.3,hw:hw2,hd:.3}:o.wall==='w'?{x:.3,z:c,hw:.3,hd:hw2}:{x:W-.3,z:c,hw:.3,hd:hw2}}):[];
+      const tryAt=(x,z,rot,sc)=>{const sw=rot%180!==0,hw=(sw?d:w)/2,hd=(sw?w:d)/2;if(winR.some(o=>Math.abs(o.x-x)<o.hw+hw&&Math.abs(o.z-z)<o.hd+hd))return;if(free(x,z,hw,hd)&&(!best||sc<best[0]))best=[sc,x,z,rot]};
+      const dA=(x,z)=>anc?Math.hypot(x-anc.x,z-anc.z):0;
+      if(!OPENFLOOR.includes(type)){
+        // flush against a wall, the door wall last
+        for(const[wl,L]of[['n',W],['e',D],['w',D],['s',W]])for(let u=.08;u<=.92;u+=.04){const a=u*L,g2=d/2+.03,
+          [x,z,rot]=wl==='n'?[a,g2,0]:wl==='s'?[a,D-g2,180]:wl==='w'?[g2,a,90]:[W-g2,a,270];tryAt(x,z,rot,(anc?dA(x,z):Math.abs(u-.5)*.4)+(wl===R.door.wall?.6:0))}}
+      if(!best)for(let z=.3;z<D;z+=.1)for(let x=.3;x<W;x+=.1){const ws={n:z,s:D-z,w:x,e:W-x},near=Object.keys(ws).sort((a,b)=>ws[a]-ws[b])[0],
+          rot=anc?(Math.round(Math.atan2(anc.x-x,anc.z-z)*2/Math.PI)*90+360)%360:{n:0,s:180,w:90,e:270}[near];
+        tryAt(x,z,rot,anc?dA(x,z):OPENFLOOR.includes(type)?Math.hypot(x-W/2,z-D/2):Math.min(x,W-x,z,D-z))}
+      if(best){const[,x,z,rot]=best;it={...it,x,z,rot}}else{it={...it,x:W/2,z:D/2}}
       occ.push(footprint(it))}
     p.place=cleanItem(it,W,D);p.auto=true;p.ok=true})};
 // ---- the 3D view ----
@@ -1710,12 +1729,22 @@ const initEdit=()=>{if(V.editInit)return;V.editInit=true;const cv=V.r.domElement
   cv.addEventListener('pointerdown',e=>{if(!V.edit||V.mode==='walk')return;const o=itemAt(e);if(!o)return;
     const src=o.userData.src,pt=floorHit(e,0);if(!pt)return;V.ctl.enabled=false;drag={o,src,off:[src.x-pt.x,src.z-pt.z],x0:e.clientX,y0:e.clientY,moved:false};cv.setPointerCapture?.(e.pointerId)},true);
   cv.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>5)drag.moved=true;if(!drag.moved)return;const pt=floorHit(e,0);if(!pt)return;const R=V.room;
-    drag.src.x=Math.max(0,Math.min(R.w,pt.x+drag.off[0]));drag.src.z=Math.max(0,Math.min(R.d,pt.z+drag.off[1]));
-    if(drag.o.userData.pick){drag.o.userData.pick.auto=false}
-    if(!WALLTYPES.includes(drag.src.type)){drag.o.position.x=drag.src.x;drag.o.position.z=drag.src.z;drag.o.userData.top.x=drag.src.x;drag.o.userData.top.z=drag.src.z}V.r.shadowMap.needsUpdate=true;V.dirty=true});
+    const sr=drag.src,f=footprint(sr),wall=WALLTYPES.includes(sr.type);let x=pt.x+drag.off[0],z=pt.z+drag.off[1];
+    x=Math.max(wall?0:f.hw+.02,Math.min(R.w-(wall?0:f.hw+.02),x));z=Math.max(wall?0:f.hd+.02,Math.min(R.d-(wall?0:f.hd+.02),z));
+    // a floor item dragged close to a wall turns its back to it and sits flush
+    if(!wall&&sr.y<.05&&!OPENFLOOR.includes(sr.type)&&!['rug','throw','strip'].includes(sr.type)){const ws={n:z-f.hd,s:R.d-z-f.hd,w:x-f.hw,e:R.w-x-f.hw},near=Object.keys(ws).sort((a,b)=>ws[a]-ws[b])[0];
+      if(ws[near]<.22){sr.rot={n:0,s:180,w:90,e:270}[near];const g2=footprint(sr);if(near==='n')z=g2.hd+.03;if(near==='s')z=R.d-g2.hd-.03;if(near==='w')x=g2.hw+.03;if(near==='e')x=R.w-g2.hw-.03;drag.o.rotation.y=sr.rot*Math.PI/180}}
+    sr.x=x;sr.z=z;if(drag.o.userData.pick){drag.o.userData.pick.auto=false}
+    if(wall){const ws2=wallSnap(sr,R.w,R.d);drag.o.position.set(ws2.x,ws2.y,ws2.z);drag.o.rotation.y=ws2.rot*Math.PI/180}
+    else{drag.o.position.x=x;drag.o.position.z=z;if(drag.o.userData.top){drag.o.userData.top.x=x;drag.o.userData.top.z=z}}V.r.shadowMap.needsUpdate=true;V.dirty=true});
   const up=()=>{if(!drag)return;const d=drag;drag=null;V.ctl.enabled=V.mode!=='walk';
-    if(!d.moved&&!WALLTYPES.includes(d.src.type))d.src.rot=((d.src.rot||0)+90)%360;build3();saveLast()};
+    if(!d.moved&&!WALLTYPES.includes(d.src.type))d.src.rot=((d.src.rot||0)+90)%360;
+    // dropped on top of something else: slide to the nearest clear spot
+    else if(d.moved&&!WALLTYPES.includes(d.src.type)&&d.src.y<.05&&!['rug','throw','strip','mat'].includes(d.src.type))unstack(d.src);build3();saveLast()};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)};
+const unstack=sr=>{const R=V.room,others=R.items.concat((S.res.picks||[]).filter(p=>p.place&&shown(p)).map(p=>p.place)).filter(i=>i!==sr&&!WALLTYPES.includes(i.type)&&!['rug','throw','strip','mat'].includes(i.type)&&i.y<.05).map(footprint);
+  const f=footprint(sr),hit=(x,z)=>others.some(o=>Math.abs(o.x-x)<o.hw+f.hw-.02&&Math.abs(o.z-z)<o.hd+f.hd-.02),inR=(x,z)=>x-f.hw>=0&&x+f.hw<=R.w&&z-f.hd>=0&&z+f.hd<=R.d;
+  if(!hit(sr.x,sr.z))return;for(let r=.05;r<2;r+=.05)for(let a=0;a<16;a++){const x=sr.x+Math.cos(a*Math.PI/8)*r,z=sr.z+Math.sin(a*Math.PI/8)*r;if(inR(x,z)&&!hit(x,z)){sr.x=x;sr.z=z;return}}};
 // total of every pick shown in the room
 const PORD={must:0,nice:1,splurge:2};
 // with a budget, keep the biggest-impact picks that fit and leave the rest out of the room

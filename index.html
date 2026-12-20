@@ -714,7 +714,7 @@ const cur=()=>S.region==='uk'?'£':'$';
 const PRI={must:'Biggest impact',nice:'Nice to have',splurge:'Worth a splurge'};
 const hex=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null;
 const num=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
-const TYPES=['bed','desk','table','chair','sofa','beanbag','shelf','bookcase','dresser','wardrobe','cabinet','nightstand','lamp','floorlamp','rug','plant','monitor','tv','pc','box','bin','basket','suitcase','poster','flag','mirror','art','curtain','fridge','strip','throw','small','other'];
+const TYPES=['bed','desk','table','chair','sofa','beanbag','shelf','bookcase','dresser','wardrobe','cabinet','nightstand','lamp','floorlamp','rug','plant','monitor','tv','pc','box','bin','basket','suitcase','poster','flag','mirror','art','curtain','fridge','strip','throw','small','other','books','pet','ball','bike','clock','hooks','board','coatstand','candle','vase'];
 const WALLS=['n','s','e','w'];
 const cleanItem=(o,w,d)=>({name:String(o.name||o.type||'Item').slice(0,40),type:TYPES.includes(o.type)?o.type:'other',
   x:num(o.x,0,w,w/2),z:num(o.z,0,d,d/2),y:num(o.y,0,3,0),w:num(o.w,.05,4.5,.5),d:num(o.d,.02,4.5,.5),h:num(o.h,.01,3,.5),rot:num(o.rot,-360,360,0),color:hex(o.color)||'#8a7f99'});
@@ -1000,6 +1000,10 @@ const DROPS=[
  ['2027-01-23','Plant week',[['Self-watering planters','Plants',22,'must','self watering planters indoor','Plants that are hard to kill'],['Plant grow light','Plants',25,'must','LED plant grow light','Keeps plants happy in a dark room'],['Macrame hanging planters','Plants',18,'nice','macrame plant hangers set','Greenery up high, where there is space'],['Snake plant','Plants',30,'nice','snake plant live indoor','Almost impossible to kill and cleans the air'],['Plant mister','Plants',14,'nice','plant mister spray bottle','Keeps leafy plants happy in dry winter air'],['Pothos plant','Plants',20,'must','pothos plant live','Trails off a shelf and grows fast'],['Wall planters set','Plants',24,'nice','wall mounted planters indoor','Plants on the wall when the floor is full']]],
  ['2027-01-30','Small room hacks',[['Bed risers','Storage',20,'must','bed risers heavy duty','Lifts the bed for loads more storage underneath'],['Wall-mounted folding desk','Desk',60,'nice','wall mounted folding desk','A desk that folds away when you need the floor'],['Slim storage cart','Storage',25,'must','slim rolling storage cart','Slides into the gap beside a desk or fridge'],['Over-the-bed shelf','Storage',40,'nice','headboard shelf over bed','Shelf space above the bed, no drilling needed'],['Under-bed rolling drawers','Storage',35,'must','under bed storage drawers wheels','Pull-out drawers that use the space under the bed'],['Wall hook rail','Organisation',15,'nice','wall mounted coat hook rail','Coats and bags off the floor in one go'],['Space-saving hangers','Storage',20,'nice','space saving cascading hangers','Fits twice as much in a small wardrobe']]],
  ['2027-02-06',"Valentine's glow",[['Heart neon sign','Decor',30,'must','heart LED neon sign','A pink glow on the wall for the week'],['Pink fairy lights','Lighting',15,'must','pink fairy lights','Soft pink mood light for cheap'],['Photo clip string lights','Decor',15,'nice','photo clip string lights','Hang your favourite photos on a string of lights'],['Rose scented candle','Comfort',15,'nice','rose scented candle','Smells sweet and adds a warm flicker'],['Heart throw pillow','Bedding',18,'nice','heart throw pillow','A cute touch on the bed for the week'],['Instant photo frames','Decor',20,'nice','instant photo frames set','Shows off your best photos together'],['Red LED strip lights','Lighting',20,'nice','red LED strip lights','Washes the room in a warm red glow']]],
+ ['','Entryway',[['Wall key holder','Organisation',18,'must','wall mounted key holder','Keys always in the same spot, and it looks smart by the door'],['Coat stand','Storage',40,'must','coat stand rack','Coats and bags off the bed and chair for good'],['Over-door hook rack','Organisation',15,'nice','over door hooks rack','Extra hooks on the back of the door, no drilling'],['Catch-all valet tray','Organisation',16,'nice','catch all valet tray','Wallet, watch and change in one tidy place'],['Umbrella stand','Storage',25,'nice','umbrella stand','A proper home for umbrellas instead of a wet corner'],['Small round wall mirror','Decor',30,'nice','small round wall mirror','A last look on the way out, and it bounces light around'],['Indoor door mat','Decor',18,'nice','indoor door mat washable','Finishes the doorway and keeps the floor cleaner']]],
+ ['','Shelf styling',[['Metal bookends','Decor',16,'nice','metal bookends','Keeps books standing and looks styled'],['Decorative storage boxes','Storage',25,'nice','decorative storage boxes with lids','Hides small clutter on shelves'],['Bud vase set','Decor',18,'nice','bud vase set','Little vases make a shelf look finished'],['Dried pampas grass','Decor',20,'nice','dried pampas grass vase','Never needs water, and looks soft and cozy'],['LED flameless candles','Lighting',20,'must','LED flameless candles remote','Candle glow with no fire risk'],['Mini sculpture set','Decor',22,'nice','abstract mini sculpture set','A small arty touch for a shelf or desk'],['Photo frame trio','Decor',20,'nice','photo frame set of 3','Your people and places on display']]],
+ ['','Wall finishers',[['Silent wall clock','Decor',22,'must','silent wall clock','No ticking, and fills a blank spot on the wall'],['Cork pinboard','Organisation',20,'nice','cork pin board','Tickets, photos and reminders in one place'],['Letter board','Decor',20,'nice','felt letter board','Change the message whenever you like'],['Hat rack','Storage',18,'nice','wall hat rack','Shows off your caps instead of a pile'],['Macrame wall hanging','Decor',25,'nice','macrame wall hanging','Soft texture on a bare wall'],['Floating corner shelf','Storage',22,'nice','floating corner shelf','Uses the dead corner for plants or figures'],['Wall hook rail','Organisation',18,'nice','wall hook rail','Bags, headphones and jackets off the floor']]],
+ ['','Bedside and desk',[['Ceramic trinket dish','Decor',12,'nice','ceramic trinket dish','Rings and earbuds stop going missing'],['Coaster set','Decor',12,'nice','coaster set','Saves the desk from mug rings'],['Reed diffuser','Comfort',20,'nice','reed diffuser','Room smells good all the time, no flame'],['Cable tidy box','Organisation',20,'nice','cable management box','Hides the extension lead and chargers'],['Pen cup and desk tidy','Desk',14,'nice','desk pen holder organizer','Desk looks sorted in seconds'],['Mini desk plant','Plants',15,'nice','mini artificial succulent','A small bit of green next to the screen'],['Tissue box cover','Decor',14,'nice','tissue box cover','Small, but it makes the bedside look finished']]],
  ['2027-02-13','Fresh walls',[['Hexagon LED wall panels','Lighting',45,'must','hexagon LED wall light panels','A glowing feature wall you control from your phone'],['Poster frame set','Decor',30,'must','poster frames set','Makes posters look finished instead of taped up'],['Floating picture ledge','Decor',25,'nice','floating picture ledge shelf','Swap prints and photos without new holes'],['Removable wall decals','Decor',18,'nice','removable wall decals bedroom','Change the walls without losing your deposit'],['Mirror wall tiles','Decor',25,'nice','mirror wall stickers tiles','Bounces light and makes the room look bigger'],['Picture hanging strips','Organisation',10,'must','picture hanging strips','Hang anything with no nails or holes'],['Washi tape set','Decor',10,'nice','washi tape set','Cheap, colourful way to frame posters and photos']]]];
 // every drop is available now; which goal each category helps, so drops can match what people asked for
 const CATGOAL={Lighting:['Better lighting','Cozier'],Bedding:['Sleep better','Cozier'],Comfort:['Cozier','Sleep better'],Storage:['More storage'],Organisation:['More storage','Study focus'],
@@ -1202,7 +1206,7 @@ const shadowy=m=>{m.castShadow=true;m.receiveShadow=true;return m};
 const box=(g,w,h,d,x,y,z,c,glow,o)=>{const m=shadowy(new THREE.Mesh(new THREE.BoxGeometry(Math.max(.005,w),Math.max(.005,h),Math.max(.005,d)),mat(c,glow,o)));m.position.set(x,y+h/2,z);g.add(m);return m};
 const cyl=(g,r1,r2,h,x,y,z,c,glow,o)=>{const m=shadowy(new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),mat(c,glow,o)));m.position.set(x,y+h/2,z);g.add(m);return m};
 const ball=(g,r,x,y,z,c,sy,o)=>{const m=shadowy(new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat(c,null,o)));m.position.set(x,y,z);m.scale.y=sy||1;g.add(m);return m};
-const WALLTYPES=['poster','flag','art','mirror','curtain'];
+const WALLTYPES=['poster','flag','art','mirror','curtain','clock','hooks','board'];
 const BOOKS=['#c8102e','#2f6fd6','#f2c94c','#3e8b57','#6b3fa0','#e8e2d0','#222222'];
 const SHAPES={
   bed:(g,w,h,d,c)=>{for(const sx of[-1,1])for(const sz of[-1,1])box(g,.06,.12,.06,sx*(w/2-.05),0,sz*(d/2-.05),'#3a2a20');
@@ -1242,15 +1246,25 @@ const SHAPES={
   strip:(g,w,h,d,c)=>{box(g,w,.012,.012,0,0,0,c,'2')},
   throw:(g,w,h,d,c)=>{box(g,w,.03,d,0,0,0,c,null,{r:1})},
   small:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c,null,{r:.6})},
+  coatstand:(g,w,h,d,c)=>{cyl(g,w*.4,w*.45,.03,0,0,0,'#2a2a2a',null,{m:.5,r:.4});cyl(g,.02,.02,h,0,0,0,c,null,{r:.6});
+    for(let i=0;i<4;i++){const a=i*Math.PI/2,m=box(g,.02,.02,.16,Math.sin(a)*.06,h*.9,Math.cos(a)*.06,c);m.rotation.y=a;m.rotation.x=-.5}
+    ball(g,.14,.1,h*.72,0,'#8a3a3a',1.4,{r:1})},
+  candle:(g,w,h,d,c)=>{cyl(g,w/2,w/2,h*.8,0,0,0,c,null,{r:.9});ball(g,w*.14,0,h*.92,0,'#ffb347',1.6).material=mat('#ffb347','2.2')},
+  vase:(g,w,h,d,c)=>{cyl(g,w*.32,w*.5,h*.55,0,0,0,c,null,{r:.4});for(let i=0;i<5;i++){const m=cyl(g,.006,.006,h*.5,Math.sin(i*1.3)*.03,h*.5,Math.cos(i*1.3)*.03,'#c9b48a');m.rotation.z=(i-2)*.12}
+    for(let i=0;i<5;i++)ball(g,.035,Math.sin(i*1.3)*.03+(i-2)*.03,h*.98,Math.cos(i*1.3)*.03,'#e8dcc4',1.6,{r:1})},
   books:(g,w,h,d,c)=>{const cs=[c,'#7a2e2e','#2e4a7a','#c9a227'];let y=0;for(let i=0;i<4;i++){const hh=h/4;box(g,w*(1-i*.07),hh*.92,d*(1-i*.05),i%2?.012:-.012,y,0,cs[i],null,{r:.8});y+=hh}},
   pet:(g,w,h,d,c)=>{ball(g,w*.36,0,h*.42,0,c,.62,{r:1}).scale.z=d/w*1.4;ball(g,h*.26,w*.36,h*.78,0,c,1,{r:1});ball(g,h*.08,w*.5,h*.8,0,'#2a2a2a');box(g,.03,.03,w*.3,-w*.42,h*.5,0,c).rotation.y=Math.PI/2},
   ball:(g,w,h,d,c)=>{ball(g,w/2,0,w/2,0,c,1,{r:.6})},
   bike:(g,w,h,d,c)=>{[-w*.32,w*.32].forEach(x=>{const m=shadowy(new THREE.Mesh(new THREE.TorusGeometry(h*.32,.025,8,24),mat('#151515')));m.position.set(x,h*.34,0);g.add(m)});
     box(g,w*.62,.035,.035,0,h*.58,0,c);box(g,.035,h*.3,.035,-w*.1,h*.34,0,c);box(g,.22,.035,.09,-w*.12,h*.68,0,'#151515');box(g,.035,.035,.45,w*.26,h*.84,0,'#151515');box(g,.035,h*.28,.035,w*.26,h*.56,0,c)},
-  flat:(g,w,h,d,c,t)=>{if(t==='curtain'){for(let i=0;i<6;i++)box(g,w/6,h,.03,-w/2+w/12+i*w/6,0,(i%2)*.02,c,null,{r:1});return}
+  flat:(g,w,h,d,c,t)=>{if(t==='clock'||t==='hooks'||t==='board')return SHAPES[t](g,w,h,d,c);if(t==='curtain'){for(let i=0;i<6;i++)box(g,w/6,h,.03,-w/2+w/12+i*w/6,0,(i%2)*.02,c,null,{r:1});return}
     box(g,w,h,.02,0,0,0,t==='flag'?c:'#1a1a1a');if(t==='art'||t==='poster'){box(g,w*.88,h*.88,.004,0,h*.06,.012,c);box(g,w*.5,h*.3,.004,-w*.1,h*.4,.015,shade(c,1.4))}
     if(t==='flag'){box(g,w,h*.25,.003,0,h*.37,.012,'#ffffff')}
-    if(t==='mirror')box(g,w*.9,h*.92,.004,0,h*.04,.012,'#cfe3ee','.12',{m:.9,r:.05})}};
+    if(t==='mirror')box(g,w*.9,h*.92,.004,0,h*.04,.012,'#cfe3ee','.12',{m:.9,r:.05})},
+  clock:(g,w,h,d,c)=>{const f=cyl(g,w/2,w/2,.03,0,0,0,c,null,{r:.5});f.rotation.x=Math.PI/2;f.position.set(0,h/2,.015);const fc=cyl(g,w*.44,w*.44,.006,0,0,0,'#f4f1ea');fc.rotation.x=Math.PI/2;fc.position.set(0,h/2,.032);
+    box(g,.012,w*.3,.004,0,h/2,.037,'#111').rotation.z=.5;box(g,.01,w*.4,.004,0,h/2,.039,'#111').rotation.z=-1.2},
+  hooks:(g,w,h,d,c)=>{box(g,w,h*.35,.025,0,h*.55,0,c,null,{r:.6});for(let i=0;i<4;i++){const x=-w*.36+i*w*.24;box(g,.018,.018,.06,x,h*.5,.04,'#2a2a2a',null,{m:.7,r:.3});box(g,.018,.04,.018,x,h*.5,.07,'#2a2a2a',null,{m:.7,r:.3})}},
+  board:(g,w,h,d,c)=>{box(g,w,h,.02,0,0,0,'#5a4030');box(g,w*.92,h*.88,.006,0,h*.06,.012,c);['#ff7ab5','#9dff00','#5aa9ff','#ffcc00'].forEach((k,i)=>box(g,.08,.08,.003,-w*.3+i*w*.2,h*(.3+(i%2)*.3),.017,k))}};
 SHAPES.bookcase=SHAPES.shelf;SHAPES.dresser=SHAPES.cabinet;SHAPES.nightstand=SHAPES.cabinet;SHAPES.fridge=SHAPES.wardrobe;SHAPES.box=SHAPES.small;
 SHAPES.floorlamp=(g,w,h,d,c)=>SHAPES.lamp(g,w,h,d,c);
 const wallSnap=(it,W,D)=>{let {x,z,y,rot}=it;const dist={n:z,s:D-z,w:x,e:W-x},wall=Object.keys(dist).sort((a,b)=>dist[a]-dist[b])[0];
@@ -1266,15 +1280,16 @@ const makeItem=(it,W,D,pick)=>{const g=new THREE.Group();let {x,z,y,rot}=it;
   if(WALLTYPES.includes(it.type))g.userData.top.set(x+(rot===90?.1:rot===270?-.1:0),y+it.h+.06,z+(rot===0?.1:rot===180?-.1:0));
   return g};
 // ---- where the recommended products go in the room ----
-const PICKTYPE=[[/led strip|light strip|strip light/i,'strip'],[/floor lamp|torchiere|arc lamp/i,'floorlamp'],[/lamp|light|lantern|neon|sconce/i,'lamp'],[/rug|carpet/i,'rug'],[/curtain|drape/i,'curtain'],[/mirror/i,'mirror'],
+const PICKTYPE=[[/wall clock/i,'clock'],[/key (holder|rack|hook)|coat hook|hook rail|hat rack|wall hook|adhesive hook|hooks/i,'hooks'],[/coat (rack|stand|tree)|hall tree/i,'coatstand'],
+  [/pin ?board|cork ?board|letter board|peg ?board|memo board/i,'board'],[/candle/i,'candle'],[/vase|dried flower|pampas/i,'vase'],[/led strip|light strip|strip light/i,'strip'],[/floor lamp|torchiere|arc lamp/i,'floorlamp'],[/lamp|light|lantern|neon|sconce/i,'lamp'],[/rug|carpet/i,'rug'],[/curtain|drape/i,'curtain'],[/mirror/i,'mirror'],
   [/poster|print|frame|art|canvas|tapestry|neon sign|wall decal|sticker/i,'art'],[/flag|banner|pennant/i,'flag'],[/plant|succulent|pothos|fern|vine/i,'plant'],[/bean ?bag/i,'beanbag'],[/chair|stool|seat/i,'chair'],
   [/ottoman|pouf|floor cushion/i,'beanbag'],[/bookshel|bookcase|shelving unit|cube storage|cube organi/i,'bookcase'],[/shelf|shelves|ledge/i,'shelf'],[/hamper|basket|bin|caddy/i,'basket'],
   [/drawer|cabinet|dresser|nightstand|bedside/i,'nightstand'],[/table|tray/i,'table'],[/monitor|screen/i,'monitor'],[/tv|television|projector/i,'small'],
   [/throw|blanket|duvet|comforter|sheet|bedding|pillow|cushion|quilt|mattress topper/i,'throw'],[/headphone|keyboard|mouse|pad|mat|speaker|charger|stand|organi[sz]er|lamp|clock|diffuser|humidifier/i,'small']];
 const CATTYPE={Lighting:'lamp',Bedding:'throw',Storage:'basket',Organisation:'small',Decor:'art',Desk:'small',Gaming:'small',Comfort:'beanbag',Plants:'plant',Tech:'small',Other:'small'};
-const SIZES={strip:[1.6,.02,.02],floorlamp:[.35,.35,1.6],lamp:[.25,.25,.45],rug:[1.6,1.1,.01],curtain:[1.2,.06,2],mirror:[.45,.02,1.3],art:[.6,.02,.8],flag:[1.1,.02,.65],plant:[.4,.4,.8],beanbag:[.85,.85,.6],chair:[.6,.6,1],
+const SIZES={clock:[.32,.03,.32],hooks:[.5,.06,.14],board:[.6,.02,.45],coatstand:[.45,.45,1.75],candle:[.09,.09,.12],vase:[.14,.14,.32],strip:[1.6,.02,.02],floorlamp:[.35,.35,1.6],lamp:[.25,.25,.45],rug:[1.6,1.1,.01],curtain:[1.2,.06,2],mirror:[.45,.02,1.3],art:[.6,.02,.8],flag:[1.1,.02,.65],plant:[.4,.4,.8],beanbag:[.85,.85,.6],chair:[.6,.6,1],
   bookcase:[.8,.3,1.2],shelf:[.6,.2,.25],basket:[.42,.42,.5],nightstand:[.45,.4,.55],table:[.5,.5,.5],monitor:[.6,.2,.45],small:[.3,.2,.15],throw:[.9,.6,.03]};
-const ONTOP=['small','monitor'];
+const ONTOP=['small','monitor','candle','vase'];
 // picks that belong next to something already in the room
 const ANCHOR=[[/sofa|couch|arm tray|side table|ottoman/i,['sofa']],[/bedside|night ?stand|alarm|white noise|sunrise|pet bed/i,['bed']],[/gaming chair|desk chair|office chair|chair mat/i,['desk','table']],
   [/floor lamp/i,['sofa','bed','chair']],[/bean ?bag|floor cushion/i,['tv','sofa']],[/plant stand|plant/i,['plant']],[/bookshel|bookcase/i,['desk','bed']],[/fridge/i,['desk','tv']],[/speaker/i,['tv','desk']]];
@@ -1287,7 +1302,12 @@ const autoPlace=(R,picks)=>{picks.forEach(p=>{if(p.place&&!p.ok){p.place=cleanIt
     const [w,d,h]=SIZES[type]||SIZES.small,c=(p.color||null)||shade(catColor(p.category),.85);let it={name:p.name,type,w,d,h,x:W/2,z:D/2,y:0,rot:0,color:c};
     if(type==='strip'){it={...it,x:W/2,z:.04,y:R.h-.08,w:W*.9,rot:0}}
     else if(type==='throw'&&bed){it={...it,x:bed.x,z:bed.z+(bedN++)*.15,y:.52,w:bed.w*.95,d:bed.d*.4,rot:bed.rot}}
-    else if(WALLTYPES.includes(type)){const spots=[[W*.3,0],[W*.7,0],[0,D*.4],[W,D*.4],[0,D*.7],[W,D*.7],[W*.5,D]];const sp=spots[wallN++%spots.length];it={...it,x:sp[0],z:sp[1],y:type==='curtain'?.2:1.3}}
+    else if(WALLTYPES.includes(type)){
+      // wall spots, skipping any that would cover a window or the door
+      const all=[[W*.3,0],[W*.7,0],[0,D*.4],[W,D*.4],[0,D*.7],[W,D*.7],[W*.5,D],[W*.15,0],[W*.85,0],[0,D*.2],[W,D*.2],[W*.25,D],[W*.75,D]];
+      const clear=([x,z])=>{const wl=z===0?'n':z===D?'s':x===0?'w':'e',u=wl==='n'||wl==='s'?x/W:z/D,L=wl==='n'||wl==='s'?W:D;
+        return !(R.windows||[]).concat(R.door?[{...R.door,w:.9}]:[]).some(o=>o.wall===wl&&Math.abs(o.at-u)*L<(o.w||1)/2+.35)};
+      const spots=all.filter(clear);const sp=(spots.length?spots:all)[wallN++%(spots.length||all.length)];it={...it,x:sp[0],z:sp[1],y:type==='curtain'?.2:1.3}}
     else if(ONTOP.includes(type)&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1;const off=(deskN++-1.5)*.28;it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h,rot:desk.rot+180}}
     else if(type==='lamp'&&desk&&deskN<4){const fx=Math.abs(Math.round(desk.rot/90))%2===1,off=(desk.w/2-.15)*(deskN++%2?1:-1);it={...it,x:desk.x+(fx?0:off),z:desk.z+(fx?off:0),y:desk.h}}
     else if(type==='rug'){it={...it,x:W/2,z:D/2+.2}}
@@ -1409,7 +1429,7 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R
       pm.rotation.x=-Math.PI/2;pm.position.set(0,.008,len/2+.12);pm.raycast=()=>{};pg.add(pm);pg.rotation.y={n:0,s:Math.PI,w:Math.PI/2,e:-Math.PI/2}[w.wall];
       pg.position.set(...{n:[w.at*W,0,0],s:[w.at*W,0,D],w:[0,0,w.at*D],e:[W,0,w.at*D]}[w.wall]);g.add(pg)}});
   // ceiling light
-  const cl=new THREE.PointLight(TL.ceil||'#ffe7c4',n?.3:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
+  const cl=new THREE.PointLight(TL.ceil||'#ffe7c4',n?.4:.25,Math.max(W,D)*2,1.6);cl.position.set(W/2,H-.25,D/2);g.add(cl);
   if(V.ceil)glowAt(V.ceil,W/2,H-.1,D/2,TL.ceil||'#ffe7c4',.9,n?.55:.25);
   // lamps glow warm, stronger at night; the first one casts shadows
   let k=0;const all=R.items.concat((S.res?.picks||[]).filter(shown).map(p=>p.place));
@@ -1420,7 +1440,7 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R
   // a remix's glow comes from LED strips you can see along the top of the side walls
   (TL.glow||[]).slice(0,2).forEach((c,i)=>{const x=i?W-.03:.03,strip=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,D*.8),new THREE.MeshBasicMaterial({color:c}));strip.position.set(x,H-.06,D/2);g.add(strip);const near=(V.walls||[]).slice().sort((p,q)=>Math.hypot(p.m.position.x-x,p.m.position.z-D/2)-Math.hypot(q.m.position.x-x,q.m.position.z-D/2))[0];if(near)near.extras.push(strip);
     [D*.3,D*.7].forEach(z=>{const l=new THREE.PointLight(c,n?.7:.28,Math.max(W,D)*1.1,1.6);l.position.set(i?W-.2:.2,H-.15,z);g.add(l);if(n&&near)near.extras.push(glowAt(g,x,H-.08,z,c,.8,.3))})});
-  if(V.r)V.r.toneMappingExposure=n?.92:1.02;
+  if(V.r)V.r.toneMappingExposure=n?.96:1.02;
   V.scene.background=new THREE.Color(n?'#05050a':'#0b0b0c')};
 const floorTex=(c,type='wood')=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
   if(type!=='wood'){floorPattern(x,c,type);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}

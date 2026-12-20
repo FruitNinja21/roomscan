@@ -1233,7 +1233,22 @@ const SHAPES={
       if(i<n){let x=-w/2+.04;for(let k=0;x<w/2-.08&&k<14;k++){const bw=.025+((i*7+k*3)%4)*.01,bh=Math.min(h/n-.05,.16+((i+k)%3)*.035);
         if((i+k)%5===4){box(g,.1,.09,.1,x+.05,y+.025,0,BOOKS[(i*3+k)%7]);x+=.14;continue}
         box(g,bw,bh,d*.72,x+bw/2,y+.025,0,BOOKS[(i+k*2)%7],null,{r:.9});x+=bw+.004}}}},
-  cabinet:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c);const n=Math.max(1,Math.round(h/.3));for(let i=0;i<n;i++){box(g,w*.92,h/n-.03,.008,0,i*h/n+.015,d/2+.004,shade(c,1.08));box(g,w*.2,.015,.02,0,(i+.6)*h/n,d/2+.015,'#c9c9c9',null,{m:.8,r:.3})}},
+  // chest of drawers: plinth, overhanging top, drawer fronts with gaps, a handle per drawer (two on wide ones)
+  cabinet:(g,w,h,d,c)=>{const pl=.06,top=.03,body=h-pl-top;box(g,w*.96,pl,d*.92,0,0,-.01,shade(c,.45));box(g,w,body,d,0,pl,0,shade(c,.9),null,{r:.7});box(g,w+.02,top,d+.02,0,h-top,0,shade(c,1.05),null,{r:.45});
+    const cols=w>1?2:1,n=Math.max(1,Math.round(body/.24)),fh=body/n,fw=w/cols;
+    for(let k=0;k<cols;k++)for(let i=0;i<n;i++){const x=-w/2+fw*(k+.5),y=pl+i*fh;box(g,fw-.025,fh-.022,.018,x,y+.011,d/2+.006,c,null,{r:.6});
+      const hw=Math.min(.16,fw*.3);box(g,hw,.016,.02,x,y+fh*.55,d/2+.024,'#d4cfc6',null,{m:.85,r:.25})}},
+  nightstand:(g,w,h,d,c)=>{const lg=.12;for(const sx of[-1,1])for(const sz of[-1,1])box(g,.035,lg,.035,sx*(w/2-.04),0,sz*(d/2-.04),shade(c,.5));
+    box(g,w,h-lg-.025,d,0,lg,0,shade(c,.9),null,{r:.7});box(g,w+.015,.025,d+.015,0,h-.025,0,shade(c,1.05),null,{r:.45});
+    const fh=(h-lg-.025)/2;for(let i=0;i<2;i++){box(g,w-.03,fh-.02,.016,0,lg+i*fh+.01,d/2+.005,c,null,{r:.6});ball(g,.018,0,lg+i*fh+fh*.55,d/2+.025,'#d4cfc6',1,{m:.85,r:.25})}},
+  wardrobe:(g,w,h,d,c)=>{const pl=.08;box(g,w*.97,pl,d*.94,0,0,-.01,shade(c,.45));box(g,w,h-pl-.05,d,0,pl,0,shade(c,.9),null,{r:.7});box(g,w+.03,.05,d+.03,0,h-.05,0,shade(c,1.05),null,{r:.45});
+    const doors=w>1.3?3:2,dw=w/doors;for(let i=0;i<doors;i++){const x=-w/2+dw*(i+.5);box(g,dw-.02,h-pl-.08,.02,x,pl+.015,d/2+.008,c,null,{r:.6});
+      box(g,dw-.12,(h-pl)*.82,.004,x,pl+.08,d/2+.02,shade(c,1.08),null,{r:.6});box(g,.02,.3,.025,x+(i<doors/2?dw/2-.06:-dw/2+.06),h*.45,d/2+.03,'#d4cfc6',null,{m:.85,r:.25})}},
+  desk:(g,w,h,d,c)=>{box(g,w,.035,d,0,h-.035,0,c,null,{r:.5});box(g,.04,h-.035,d-.06,-(w/2-.03),0,0,shade(c,.8));box(g,w*.96,h*.45,.015,0,h*.5,-d/2+.04,shade(c,.75));
+    // drawer unit on the right with three drawers
+    const uw=Math.min(.42,w*.34),ux=w/2-uw/2;box(g,uw,h-.035,d-.04,ux,0,0,shade(c,.88),null,{r:.7});const fh=(h-.06)/3;
+    for(let i=0;i<3;i++){box(g,uw-.03,fh-.02,.016,ux,.02+i*fh+.01,d/2-.012,c,null,{r:.6});box(g,uw*.4,.014,.018,ux,.02+i*fh+fh*.6,d/2+.004,'#d4cfc6',null,{m:.85,r:.25})}
+    cyl(g,.03,.03,.04,-w*.3,h-.035,-d/2+.08,'#222222')},
   wardrobe:(g,w,h,d,c)=>{box(g,w,h,d,0,0,0,c);box(g,.006,h*.94,.006,0,h*.03,d/2+.003,shade(c,.55));for(const sx of[-1,1])box(g,.02,.22,.025,sx*.05,h*.48,d/2+.013,'#cfcfcf',null,{m:.8,r:.3});box(g,w,.06,d,0,h-.06,0,shade(c,.85))},
   lamp:(g,w,h,d,c)=>{cyl(g,.07,.09,.03,0,0,0,'#2a2a2a',null,{m:.6,r:.4});cyl(g,.012,.012,h*.68,0,.03,0,'#2a2a2a',null,{m:.6,r:.4});cyl(g,w*.3,w*.48,h*.3,0,h*.68,0,c,'.5',{r:1});ball(g,.04,0,h*.76,0,'#fff3d6').material=mat('#fff3d6','2')},
   rug:(g,w,h,d,c)=>{box(g,w,.012,d,0,0,0,c,null,{r:1});box(g,w*.8,.013,d*.75,0,0,0,shade(c,1.18),null,{r:1})},
@@ -1268,7 +1283,7 @@ const SHAPES={
     box(g,.012,w*.3,.004,0,h/2,.037,'#111').rotation.z=.5;box(g,.01,w*.4,.004,0,h/2,.039,'#111').rotation.z=-1.2},
   hooks:(g,w,h,d,c)=>{box(g,w,h*.35,.025,0,h*.55,0,c,null,{r:.6});for(let i=0;i<4;i++){const x=-w*.36+i*w*.24;box(g,.018,.018,.06,x,h*.5,.04,'#2a2a2a',null,{m:.7,r:.3});box(g,.018,.04,.018,x,h*.5,.07,'#2a2a2a',null,{m:.7,r:.3})}},
   board:(g,w,h,d,c)=>{box(g,w,h,.02,0,0,0,'#5a4030');box(g,w*.92,h*.88,.006,0,h*.06,.012,c);['#ff7ab5','#9dff00','#5aa9ff','#ffcc00'].forEach((k,i)=>box(g,.08,.08,.003,-w*.3+i*w*.2,h*(.3+(i%2)*.3),.017,k))}};
-SHAPES.bookcase=SHAPES.shelf;SHAPES.dresser=SHAPES.cabinet;SHAPES.nightstand=SHAPES.cabinet;SHAPES.fridge=SHAPES.wardrobe;SHAPES.box=SHAPES.small;
+SHAPES.bookcase=SHAPES.shelf;SHAPES.dresser=SHAPES.cabinet;SHAPES.fridge=SHAPES.wardrobe;SHAPES.box=SHAPES.small;
 SHAPES.floorlamp=(g,w,h,d,c)=>SHAPES.lamp(g,w,h,d,c);
 const wallSnap=(it,W,D)=>{let {x,z,y,rot}=it;const dist={n:z,s:D-z,w:x,e:W-x},wall=Object.keys(dist).sort((a,b)=>dist[a]-dist[b])[0];
   ({n:()=>{z=.03;rot=0},s:()=>{z=D-.03;rot=180},w:()=>{x=.03;rot=90},e:()=>{x=W-.03;rot=270}})[wall]();if(!y&&it.type!=='mirror'&&it.type!=='curtain')y=1.25;return {x,z,y,rot}};
@@ -1420,7 +1435,7 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R
   // daylight through the first window, casting shadows across the room
   const win=R.windows[0];
   if(win&&!n){const p={n:[win.at*W,-2],s:[win.at*W,D+2],w:[-2,win.at*D],e:[W+2,win.at*D]}[win.wall];
-    const sun=new THREE.DirectionalLight('#fff1dc',1.6);sun.position.set(p[0],H+1.8,p[1]);sun.target.position.set(W/2,0,D/2);g.add(sun,sun.target);
+    const sun=new THREE.DirectionalLight('#ffdcb0',1.7);sun.position.set(p[0],H+1.8,p[1]);sun.target.position.set(W/2,0,D/2);g.add(sun,sun.target);
     sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera,M=Math.max(W,D);sc.left=-M;sc.right=M;sc.top=M;sc.bottom=-M;sc.near=.5;sc.far=M*4;sun.shadow.bias=-.0006;sun.shadow.radius=4}
   // sky light spilling in just inside each window (blue moonlight at night)
   (R.windows||[]).slice(0,3).forEach(w=>{const ins={n:[w.at*W,.35],s:[w.at*W,D-.35],w:[.35,w.at*D],e:[W-.35,w.at*D]}[w.wall];if(!ins)return;
@@ -1444,6 +1459,18 @@ const lights=(g,R)=>{const W=R.w,D=R.d,H=R.h,n=V.night,TL=(R.opts?.mood&&MOODS[R
   (TL.glow||[]).slice(0,2).forEach((c,i)=>{const x=i?W-.03:.03,strip=new THREE.Mesh(new THREE.BoxGeometry(.03,.03,D*.8),new THREE.MeshBasicMaterial({color:c}));strip.position.set(x,H-.06,D/2);g.add(strip);const near=(V.walls||[]).slice().sort((p,q)=>Math.hypot(p.m.position.x-x,p.m.position.z-D/2)-Math.hypot(q.m.position.x-x,q.m.position.z-D/2))[0];if(near)near.extras.push(strip);
     [D*.3,D*.7].forEach(z=>{const l=new THREE.PointLight(c,n?.7:.28,Math.max(W,D)*1.1,1.6);l.position.set(i?W-.2:.2,H-.15,z);g.add(l);if(n&&near)near.extras.push(glowAt(g,x,H-.08,z,c,.8,.3))})});
   if(V.r)V.r.toneMappingExposure=n?.96:1.02;
+  // soft shadow where walls meet the floor and in the corners, like light really bounces in a room
+  const WI={n:0,s:1,w:2,e:3},O={n:[0,0,0,0],s:[W,0,D,Math.PI],w:[0,0,D,Math.PI/2],e:[W,0,0,-Math.PI/2]},sm=new THREE.MeshBasicMaterial({map:softTex('patch'),color:0,transparent:true,opacity:n?.42:.3,depthWrite:false});
+  Object.entries(O).forEach(([k,[ox,oy,oz,ry]])=>{const L=k==='n'||k==='s'?W:D,eg=new THREE.Group();eg.position.set(ox,oy,oz);eg.rotation.y=ry;
+    const fs=new THREE.Mesh(new THREE.PlaneGeometry(L,.55),sm);fs.rotation.x=-Math.PI/2;fs.position.set(L/2,.006,.275);fs.renderOrder=1;fs.raycast=()=>{};eg.add(fs);
+    [[.24,Math.PI/2],[L-.24,-Math.PI/2]].forEach(([x,rz])=>{const cs=new THREE.Mesh(new THREE.PlaneGeometry(H,.48),sm);cs.rotation.z=rz;cs.position.set(x,H/2,.035);cs.raycast=()=>{};eg.add(cs)});
+    g.add(eg);const wl=V.walls&&V.walls[WI[k]];if(wl)wl.extras.push(eg)});
+  // by day, a faint shaft of light from the first window down to the floor
+  const w0=R.windows[0];if(w0&&!n){const o=O[w0.wall],L=w0.wall==='n'||w0.wall==='s'?W:D,u=w0.at*L,sg=new THREE.Group();sg.position.set(o[0],0,o[2]);sg.rotation.y=o[3];
+    const top=1.95,run=Math.min(1.9,(w0.wall==='n'||w0.wall==='s'?D:W)*.5),len=Math.hypot(top,run),sh=new THREE.Mesh(new THREE.PlaneGeometry(w0.w*.95,len),new THREE.MeshBasicMaterial({map:softTex('patch'),color:'#ffe6c0',transparent:true,opacity:.09,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    sh.position.set(u,top/2,.06+run/2);sh.rotation.x=-Math.atan2(run,top);sh.raycast=()=>{};sg.add(sh);g.add(sg)}
+  // at night, warm pools of light on the floor under lamps
+  if(n)all.forEach(it=>{if(it.type!=='lamp'&&it.type!=='floorlamp')return;const pm=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6),new THREE.MeshBasicMaterial({map:softTex('glow'),color:TL.lamp||'#ffb070',transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false}));pm.rotation.x=-Math.PI/2;pm.position.set(it.x,.009,it.z);pm.raycast=()=>{};g.add(pm)});
   V.scene.background=new THREE.Color(n?'#05050a':'#0b0b0c')};
 const floorTex=(c,type='wood')=>{const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle=c;x.fillRect(0,0,512,512);
   if(type!=='wood'){floorPattern(x,c,type);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
@@ -1454,7 +1481,8 @@ const floorTex=(c,type='wood')=>{const cv=document.createElement('canvas');cv.wi
 const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{};V.room=R;
   if(V.g){V.scene.remove(V.g);V.g.traverse(o=>{o.geometry?.dispose?.()})}const g=V.g=new THREE.Group();V.scene.add(g);V.walls=[];
   const W=R.w,D=R.d,H=R.h,ro=R.opts||{},fo=ro.floor&&FLOORS[ro.floor],wallC=ro.wall||th.wall||R.wall,floorC=fo?fo[1]:th.floor||R.floor;
-  const tex=floorTex(floorC,fo?fo[2]:'wood');tex.repeat.set(W/1.6,D/1.6);
+  const woodish=c=>{if(!c)return c;const[hh,ss,ll]=hsl(c);if(ss>.28&&(hh<50||hh>340))return c;return mix(c,ll<.35?'#4a3122':ll<.6?'#8a6446':'#c4a27c',.55)};
+  const tex=floorTex(fo||ro.floor||th.floor?floorC:woodish(floorC),fo?fo[2]:'wood');tex.repeat.set(W/1.6,D/1.6);
   const fl=new THREE.Mesh(new THREE.BoxGeometry(W,.02,D),new THREE.MeshStandardMaterial({map:tex,roughness:.6,metalness:0}));fl.position.set(W/2,-.01,D/2);fl.receiveShadow=true;g.add(fl);
   // a paint or theme colour covers every wall; otherwise each wall keeps the colour from its own photo.
   // a little of the wall colour glows on its own, so the room light does not wash it out to grey and it matches the photos

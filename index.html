@@ -594,7 +594,7 @@ html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
     <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
     <p class="note n3d" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
     <details class="det" id="roomBox"><summary><span>Room settings: size, floor, walls, lights, furniture</span><b>edit ▾</b></summary>
-      <div class="ropts"><h4>Room size</h4><div class="chips" id="roSize"></div><h4>Floor</h4><div class="chips sw" id="roFloor"></div><h4>Walls</h4><div class="chips sw" id="roWall"></div>
+      <div class="ropts"><h4>Room size</h4><div class="chips" id="roSize"></div><h4>Floor</h4><div class="chips sw" id="roFloor"></div><h4>Walls</h4><div class="chips sw" id="roWall"></div><h4>Wall look</h4><div class="chips" id="roLook"></div>
       <h4>Lighting</h4><div class="chips" id="roMood"></div><h4>Add furniture</h4><div class="chips" id="roAdd"></div></div></details>
   </div>
   </div><div class="sR">
@@ -1542,13 +1542,30 @@ const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{
   const fl=new THREE.Mesh(new THREE.BoxGeometry(W,.02,D),new THREE.MeshStandardMaterial({map:tex,roughness:.6,metalness:0}));fl.position.set(W/2,-.01,D/2);fl.receiveShadow=true;g.add(fl);
   // a paint or theme colour covers every wall; otherwise each wall keeps the colour from its own photo.
   // a little of the wall colour glows on its own, so the room light does not wash it out to grey and it matches the photos
-  const wm=k=>{const c=new THREE.Color((!ro.wall&&!th.wall&&R.walls&&R.walls[k])||wallC).convertSRGBToLinear();return new THREE.MeshStandardMaterial({color:c,emissive:c.clone().multiplyScalar(V.night?.06:.22),roughness:.95,transparent:true})};
-  const mk=(w,x,z,n,ry,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,.06),wm(k));m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);const e={m,n,extras:[]};V.walls.push(e);return e};
+  const look=ro.look??DEFLOOK,bed=R.items.find(i=>i.type==='bed'),dist=bed?{n:bed.z,s:D-bed.z,w:bed.x,e:W-bed.x}:null;
+  // the accent wall is the one behind the bed, or the far wall
+  const accW=look==='accent'||look==='slats'||look==='paper'?(dist?Object.keys(dist).sort((a,b)=>dist[a]-dist[b])[0]:'n'):null;
+  const wcol=k=>(!ro.wall&&!th.wall&&R.walls&&R.walls[k])||wallC;
+  // a bold colour from the scan palette for the accent, else a deep version of the wall colour
+  const accC=(()=>{const pal=(S.res.style?.palette||[]).map(c=>c.hex).filter(h=>{const[,s2,l2]=hsl(h);return s2>.25&&l2>.18&&l2<.6});return pal[0]||shade(wallC,.55)})();
+  const wm=(k,len)=>{let c=wcol(k),map=null,base=c;
+    if(k===accW&&look==='slats'){map=wallTex('slats','#9a7250','');base='#ffffff';map=map.clone();map.needsUpdate=true;map.repeat.set(len/.4,1)}
+    else if(k===accW&&look==='paper'){map=wallTex('paper',mix(c,'#ffffff',.25),mix(accC,c,.35)).clone();map.needsUpdate=true;map.repeat.set(len/.7,H/.7);base='#ffffff'}
+    else if(look!=='plain'){if(k===accW)base=c=accC;map=wallTex('paint','','').clone();map.needsUpdate=true;map.repeat.set(len/1.8,H/1.8)}
+    const col=new THREE.Color(base).convertSRGBToLinear(),em=new THREE.Color(map&&base==='#ffffff'?'#ffffff':c).convertSRGBToLinear().multiplyScalar(V.night?.06:.22);
+    return new THREE.MeshStandardMaterial({color:col,map,emissive:em,emissiveMap:map,roughness:look==='slats'&&k===accW?.7:.95,transparent:true})};
+  const mk=(w,x,z,n,ry,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,.06),wm(k,w));m.position.set(x,H/2,z);m.rotation.y=ry;m.receiveShadow=true;g.add(m);const e={m,n,extras:[]};V.walls.push(e);return e};
   const walls={n:mk(W+.12,W/2,-.03,[0,-1],0,'n'),s:mk(W+.12,W/2,D+.03,[0,1],0,'s'),w:mk(D,-.03,D/2,[-1,0],Math.PI/2,'w'),e:mk(D,W+.03,D/2,[1,0],Math.PI/2,'e')};
   const onWall=(wall,at,ww,hh,y,c,glow,depth,o)=>{const p={n:[at*W,.004+(depth||0)/2,0],s:[at*W,D-.004-(depth||0)/2,0],w:[.004+(depth||0)/2,at*D,Math.PI/2],e:[W-.004-(depth||0)/2,at*D,Math.PI/2]}[wall];
     const m=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,Math.max(.01,depth||.01)),mat(c,glow,o));m.position.set(p[0],y+hh/2,p[1]);m.rotation.y=p[2];m.receiveShadow=true;g.add(m);walls[wall].extras.push(m);return m};
   // skirting boards
-  [['n',.5,W],['s',.5,W],['w',.5,D],['e',.5,D]].forEach(([wl,at,len])=>onWall(wl,at,len,.09,0,'#f1eee9',null,.018));
+  [['n',.5,W],['s',.5,W],['w',.5,D],['e',.5,D]].forEach(([wl,at,len])=>{onWall(wl,at,len,.09,0,'#f1eee9',null,.018);
+    if(look==='plain')return;onWall(wl,at,len,.07,H-.07,'#f6f4f0',null,.04);onWall(wl,at,len,.025,H-.095,'#ebe8e2',null,.02);
+    // a couple of plug sockets, away from the door
+    [.18,.82].forEach(u=>{if(wl===R.door.wall&&Math.abs(u-R.door.at)<.25)return;onWall(wl,u,.085,.085,.3,'#f6f6f6',null,.014);onWall(wl,u,.05,.025,.33,'#dadada',null,.02)})});
+  // a radiator under the first window
+  const rw=look!=='plain'&&R.windows[0];if(rw){const rl=Math.min(1.2,rw.w*.85);onWall(rw.wall,rw.at,rl,.5,.16,'#f2f2f2',null,.07,{r:.5});
+    const L=(rw.wall==='n'||rw.wall==='s')?W:D;for(let i=1;i<10;i++)onWall(rw.wall,rw.at+(i/10-.5)*rl/L,.008,.44,.19,'#cfcfcf',null,.074)}
   // door with frame and handle
   const dw=R.door.wall,da=R.door.at,len=(dw==='n'||dw==='s')?W:D;
   onWall(dw,da,1.02,2.12,0,'#efebe4',null,.03);onWall(dw,da,.86,2.02,0,'#7a5a40',null,.045,{r:.6});
@@ -1583,6 +1600,15 @@ const MOODS={day:['Daylight',null,false],night:['Night',null,true],warm:['Warm g
 const ADDS={bed:['Bed',1,2,.55],sofa:['Sofa',1.6,.85,.85],desk:['Desk',1.3,.65,.75],chair:['Chair',.6,.6,1.1],wardrobe:['Wardrobe',1,.6,2],dresser:['Dresser',.9,.5,.9],bookcase:['Bookcase',.8,.3,1.4],
   nightstand:['Nightstand',.45,.4,.55],tv:['TV',1,.2,.6],plant:['Plant',.4,.4,.8],rug:['Rug',1.6,1.1,.01],beanbag:['Bean bag',.8,.8,.6],floorlamp:['Floor lamp',.35,.35,1.6],mirror:['Mirror',.5,.02,1.2],art:['Poster',.6,.02,.8]};
 const opts=R=>R.opts||(R.opts={});
+// how the walls are finished: every look but plain gets a soft paint texture, coving, sockets and a radiator
+const WALLLOOKS={plain:'Plain',tex:'Painted',accent:'Accent wall',slats:'Wood slats',paper:'Wallpaper'};let DEFLOOK=window.RS_LOOK||'tex';
+const WTEX={};const wallTex=(kind,c1,c2)=>{const key=kind+c1+c2;if(WTEX[key])return WTEX[key];const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+  const speck=(n,a)=>{for(let k=0;k<n;k++){x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*a})`;x.fillRect(Math.random()*256,Math.random()*256,2,2)}};
+  if(kind==='slats'){x.fillStyle=shade(c1,.35);x.fillRect(0,0,256,256);for(let i=0;i<8;i++){x.fillStyle=shade(c1,.9+((i*37)%7)*.035);x.fillRect(i*32+3,0,26,256);
+      x.fillStyle='rgba(255,255,255,.08)';x.fillRect(i*32+3,0,3,256);for(let k=0;k<5;k++){x.fillStyle=`rgba(0,0,0,${.04+Math.random()*.05})`;x.fillRect(i*32+6+Math.random()*20,0,1,256)}}}
+  else if(kind==='paper'){x.fillStyle=c1;x.fillRect(0,0,256,256);x.fillStyle=c2;x.fillRect(0,0,128,128);x.fillRect(128,128,128,128);speck(5000,.06)}
+  else{x.fillStyle='#ffffff';x.fillRect(0,0,256,256);for(let k=0;k<120;k++){const r=8+Math.random()*30;x.fillStyle=`rgba(0,0,0,${Math.random()*.016})`;x.beginPath();x.arc(Math.random()*256,Math.random()*256,r,0,7);x.fill()}speck(7000,.05)}
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return WTEX[key]=t};
 // keep someone's settings when the room is rebuilt from a fixed scan
 const keepOpts=(from,to)=>{if(!from?.opts||!to)return;to.opts={...from.opts,size:null};to.items.push(...from.items.filter(i=>i.added));if(from.opts.size)resizeRoom(to,from.opts.size)};
 const resizeRoom=(R,k)=>{const z=ROOM_SIZES[k];if(!z)return;const fx=z[1]/R.w,fz=z[2]/R.d;if(Math.abs(fx-1)<.001&&Math.abs(fz-1)<.001){opts(R).size=k;return}
@@ -1603,10 +1629,11 @@ const drawRoomOpts=()=>{const R=S.res?.room;if(!R)return;const o=opts(R),cur3=(i
   cur3('roSize',Object.entries(ROOM_SIZES).map(([k,v])=>[k,`${v[0]} ${v[1]}×${v[2]}m`]),o.size||Object.keys(ROOM_SIZES).find(k=>ROOM_SIZES[k][1]===R.w&&ROOM_SIZES[k][2]===R.d)||'','size');
   cur3('roFloor',[['','From photos',R.floor],...Object.entries(FLOORS).map(([k,v])=>[k,v[0],v[1]])],o.floor||'','floor');
   cur3('roWall',[['','From photos',R.wall],...WALLPAINT.map(([n,c])=>[c,n,c])],o.wall||'','wall');
+  cur3('roLook',Object.entries(WALLLOOKS).map(([k,v])=>[k,v]),o.look??DEFLOOK,'look');
   cur3('roMood',Object.entries(MOODS).map(([k,v])=>[k,v[0]]),o.mood||(V.night?'night':'day'),'mood');
   $('roAdd').innerHTML=Object.entries(ADDS).map(([k,v])=>`<button data-add3="${k}">+ ${v[0]}</button>`).join('')+(R.items.some(i=>i.added)?`<button data-undo3="1">↶ remove last added</button>`:'')};
 $('roomBox').addEventListener('click',e=>{const b=e.target.closest('button');const R=S.res?.room;if(!b||!R)return;const o=opts(R),d=b.dataset;
-  if(d.size!==undefined)resizeRoom(R,d.size);else if(d.floor!==undefined)o.floor=d.floor||null;else if(d.wall!==undefined)o.wall=d.wall||null;
+  if(d.size!==undefined)resizeRoom(R,d.size);else if(d.floor!==undefined)o.floor=d.floor||null;else if(d.wall!==undefined)o.wall=d.wall||null;else if(d.look!==undefined)o.look=d.look;
   else if(d.mood){o.mood=d.mood;V.night=MOODS[d.mood][2]}else if(d.add3)return addFurniture(d.add3);
   else if(d.undo3){let i=R.items.length;while(i--)if(R.items[i].added){const was=R.items[i];R.items.splice(i,1);if(was.name==='TV stand'&&i>0&&R.items[i-1]?.added&&R.items[i-1].type==='tv')R.items.splice(i-1,1);break}}
   else return;V.camSet=V.camSet&&d.size===undefined;build3();saveLast();drawRoomOpts()});

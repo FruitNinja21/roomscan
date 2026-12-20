@@ -530,6 +530,16 @@ html[data-opt=b] #picks .pri::before{content:"<RoomScan_bot> ";color:#ff2e88;fon
 html[data-opt=b] #picks .card h3{font-size:16px}
 html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
 #stage.locked::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#9dff00;box-shadow:0 0 0 2px #000;pointer-events:none;z-index:5}
+
+/* joystick side switch, quieter walk overlay */
+#joySide{position:absolute;bottom:146px;right:14px;width:44px;height:44px;border:2px outset #fff;background:#c0c0c0;color:#000;font-size:20px;font-weight:700;z-index:3;touch-action:manipulation}
+#stage.joyL #pad{right:auto;left:14px}#stage.joyL #joySide{right:auto;left:14px}#stage.joyL #hint3d{left:auto;right:12px}
+#tallL{position:absolute;left:10px;top:58px;z-index:3;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.7);color:#9dff00;font:13px 'Courier New',monospace;padding:4px 4px 4px 8px;border:1px solid #9dff00}
+#tallL select{min-height:34px;font-size:14px}
+#hint3d{transition:opacity .6s}#hint3d.gone{opacity:0}
+#pad:not(.on){opacity:.85}
+@media(max-width:760px){#pad{width:112px;height:112px}#knob{width:44px;height:44px;margin:-22px 0 0 -22px}#joySide{bottom:132px}
+ #spots{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 20px);scrollbar-width:none}#spots::-webkit-scrollbar{display:none}#spots button{flex:none;min-height:36px;font-size:13px;padding:0 10px}}
 </style>
 </head>
 <body>
@@ -587,10 +597,9 @@ html[data-opt=b] #picks .card .buy{border-top:0;padding-top:2px}
   <p class="msg small" id="r3dMsg" hidden></p><button class="btn ghost" id="rebuild" hidden>Rebuild 3D room</button>
   <div class="split"><div class="sL">
   <div class="r3d" id="r3d" hidden>
-    <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button><button id="tagsBtn" aria-pressed="true" title="Show or hide the shopping tags">🏷 tags</button></div>
-      <label id="tallL">Your height <select id="tall" aria-label="Your height"></select></label></div>
+    <div class="vbar"><h2>Walk around your room</h2><div class="chips" id="views"><button data-v="orbit" aria-pressed="true">3D</button><button data-v="top" aria-pressed="false">Top</button><button data-v="walk" aria-pressed="false">Walk in</button><button id="editBtn" aria-pressed="false">Move things</button><button id="tagsBtn" aria-pressed="true" title="Show or hide the shopping tags">🏷 tags</button></div></div>
     <div class="chips legend" id="legend"></div>
-    <div id="stage"><div class="ov" id="spots" hidden></div><div id="labels"></div><span id="tapped" hidden></span><div id="pinfo" hidden></div><div id="pad" hidden aria-label="Joystick: drag to walk"><span id="knob"></span></div><span id="hint3d">Drag to spin · pinch to zoom · tap anything</span></div>
+    <div id="stage"><div class="ov" id="spots" hidden></div><label id="tallL" hidden>Height <select id="tall" aria-label="Your height"></select></label><div id="labels"></div><span id="tapped" hidden></span><div id="pinfo" hidden></div><div id="pad" hidden aria-label="Joystick: drag to walk"><span id="knob"></span></div><button id="joySide" hidden aria-label="Move the joystick to the other side" title="Move the joystick to the other side">⇄</button><span id="hint3d">Drag to spin · pinch to zoom · tap anything</span></div>
     <div class="shopbar" id="shopbar" hidden><span id="sbCount"></span><b id="sbTotal"></b><label class="cap">Fit my budget <input id="cap" type="number" inputmode="numeric" min="0" step="10" placeholder="any"></label><button class="btn ghost" id="toList">Shop the list</button></div>
     <p class="note n3d" data-local="A rough model built on your phone from the furniture it spotted. Positions are estimates; tap Move things to put things where they really are.">A rough model built from your photos. Sizes and positions are Claude's estimates; tap Move things to fix anything that's off.</p>
     <details class="det" id="roomBox"><summary><span>Room settings: size, floor, walls, lights, furniture</span><b>edit ▾</b></summary>
@@ -1680,7 +1689,9 @@ $('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 
 const UNDER=['desk','chair','table','nightstand','stool','sidechair','bench','gamingchair'],gap=()=>Math.min(.2,.04+eye()*.1);
 const blocked=(x,z)=>{const m=gap(),t=tiny();return V.blk.some(o=>!(t&&UNDER.includes(o.t))&&Math.abs(o.x-x)<o.hw+m&&Math.abs(o.z-z)<o.hd+m)};
-// joystick: drag the knob; how far you push sets the speed
+// joystick: drag the knob; how far you push sets the speed. It can sit on either side (saved)
+{const st=$('stage'),side=()=>{try{return localStorage.getItem('rs-joy')==='left'}catch(e){return false}};st.classList.toggle('joyL',side());
+  $('joySide').addEventListener('click',()=>{const L=!st.classList.contains('joyL');st.classList.toggle('joyL',L);try{localStorage.setItem('rs-joy',L?'left':'right')}catch(e){}navigator.vibrate?.(8)})}
 {const pad=$('pad'),knob=$('knob');let id=null;
   const move=e=>{const b=pad.getBoundingClientRect(),r=b.width/2;let dx=e.clientX-b.left-r,dy=e.clientY-b.top-r;const L=Math.hypot(dx,dy),m=r-20;if(L>m){dx*=m/L;dy*=m/L}
     knob.style.transform=`translate(${dx}px,${dy}px)`;V.joy={x:dx/m,y:dy/m}};
@@ -1730,9 +1741,10 @@ const markSpot=i=>document.querySelectorAll('#spots button').forEach(b=>b.setAtt
 const goSpot=i=>{const t=V.spots[i];if(!t)return;V.cam.position.set(t.p[0],t.sit?seat():eye(),t.p[1]);V.yaw=V.tyaw=t.y;V.pitch=V.tpitch=tiny()?.08:-.12;markSpot(i);V.dirty=true};
 const setMode=(m,keep)=>{if(!V.r||!V.room)return;const R=V.room,was=V.mode;V.mode=m;const walk=m==='walk';
   if(!walk&&V.r&&document.pointerLockElement===V.r.domElement)document.exitPointerLock?.();
-  V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;$('tallL').hidden=!walk;V.ceil.visible=walk;
+  V.ctl.enabled=!walk;$('pad').hidden=$('spots').hidden=!walk;$('joySide').hidden=!walk||matchMedia('(pointer:fine)').matches;$('tallL').hidden=!walk;V.ceil.visible=walk;
   V.cam.fov=walk?72+(tiny()?14:0):45;V.cam.updateProjectionMatrix();
   document.querySelectorAll('#views [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));
+  clearTimeout(V.hintT);$('hint3d').classList.remove('gone');V.hintT=setTimeout(()=>$('hint3d').classList.add('gone'),5000);
   $('hint3d').textContent=walk?(matchMedia('(pointer:fine)').matches?'WASD to walk · click the room to mouse-look · Shift to run':'Joystick to walk · drag to look · tap a label to shop'):V.edit?'Drag anything to move it · tap it to turn it':'Drag to spin · pinch to zoom · tap anything to shop';
   if(walk){if(!(keep&&was==='walk'))goSpot(0)}
   else{V.ctl.target.set(R.w/2,.6,R.d/2);const M=Math.max(R.w,R.d);

@@ -1542,7 +1542,7 @@ const build3=()=>{const R=S.res?.room;if(!R||!V.r)return;const th=S.res.theme||{
   const fl=new THREE.Mesh(new THREE.BoxGeometry(W,.02,D),new THREE.MeshStandardMaterial({map:tex,roughness:.6,metalness:0}));fl.position.set(W/2,-.01,D/2);fl.receiveShadow=true;g.add(fl);
   // a paint or theme colour covers every wall; otherwise each wall keeps the colour from its own photo.
   // a little of the wall colour glows on its own, so the room light does not wash it out to grey and it matches the photos
-  const look=ro.look??DEFLOOK,bed=R.items.find(i=>i.type==='bed'),dist=bed?{n:bed.z,s:D-bed.z,w:bed.x,e:W-bed.x}:null;
+  const look=ro.look&&ro.look!=='auto'?ro.look:autoLook(R),bed=R.items.find(i=>i.type==='bed'),dist=bed?{n:bed.z,s:D-bed.z,w:bed.x,e:W-bed.x}:null;
   // the accent wall is the one behind the bed, or the far wall
   const accW=look==='accent'||look==='slats'||look==='paper'?(dist?Object.keys(dist).sort((a,b)=>dist[a]-dist[b])[0]:'n'):null;
   const wcol=k=>(!ro.wall&&!th.wall&&R.walls&&R.walls[k])||wallC;
@@ -1601,7 +1601,10 @@ const ADDS={bed:['Bed',1,2,.55],sofa:['Sofa',1.6,.85,.85],desk:['Desk',1.3,.65,.
   nightstand:['Nightstand',.45,.4,.55],tv:['TV',1,.2,.6],plant:['Plant',.4,.4,.8],rug:['Rug',1.6,1.1,.01],beanbag:['Bean bag',.8,.8,.6],floorlamp:['Floor lamp',.35,.35,1.6],mirror:['Mirror',.5,.02,1.2],art:['Poster',.6,.02,.8]};
 const opts=R=>R.opts||(R.opts={});
 // how the walls are finished: every look but plain gets a soft paint texture, coving, sockets and a radiator
-const WALLLOOKS={plain:'Plain',tex:'Painted',accent:'Accent wall',slats:'Wood slats',paper:'Wallpaper'};let DEFLOOK=window.RS_LOOK||'tex';
+const WALLLOOKS={auto:'Best for this room',plain:'Plain',tex:'Painted',accent:'Accent wall',slats:'Wood slats',paper:'Wallpaper'};
+// the look that suits a scan: walls with colour already get texture only; a colourful room gets wallpaper, one bold colour gets an accent wall, a plain room gets warm wood
+const autoLook=R=>{const[,ws,wl]=hsl(R.wall||'#d9d3e3');if(ws>.25||wl<.35)return 'tex';
+  const bold=(S.res?.style?.palette||[]).filter(c=>{const[,s2,l2]=hsl(c.hex);return s2>.35&&l2>.2&&l2<.7}).length;return bold>=3?'paper':bold>=1?'accent':'slats'};
 const WTEX={};const wallTex=(kind,c1,c2)=>{const key=kind+c1+c2;if(WTEX[key])return WTEX[key];const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
   const speck=(n,a)=>{for(let k=0;k<n;k++){x.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*a})`;x.fillRect(Math.random()*256,Math.random()*256,2,2)}};
   if(kind==='slats'){x.fillStyle=shade(c1,.35);x.fillRect(0,0,256,256);for(let i=0;i<8;i++){x.fillStyle=shade(c1,.9+((i*37)%7)*.035);x.fillRect(i*32+3,0,26,256);
@@ -1629,7 +1632,7 @@ const drawRoomOpts=()=>{const R=S.res?.room;if(!R)return;const o=opts(R),cur3=(i
   cur3('roSize',Object.entries(ROOM_SIZES).map(([k,v])=>[k,`${v[0]} ${v[1]}×${v[2]}m`]),o.size||Object.keys(ROOM_SIZES).find(k=>ROOM_SIZES[k][1]===R.w&&ROOM_SIZES[k][2]===R.d)||'','size');
   cur3('roFloor',[['','From photos',R.floor],...Object.entries(FLOORS).map(([k,v])=>[k,v[0],v[1]])],o.floor||'','floor');
   cur3('roWall',[['','From photos',R.wall],...WALLPAINT.map(([n,c])=>[c,n,c])],o.wall||'','wall');
-  cur3('roLook',Object.entries(WALLLOOKS).map(([k,v])=>[k,v]),o.look??DEFLOOK,'look');
+  cur3('roLook',Object.entries(WALLLOOKS).map(([k,v])=>[k,k==='auto'?`${v} (${WALLLOOKS[autoLook(R)]})`:v]),o.look||'auto','look');
   cur3('roMood',Object.entries(MOODS).map(([k,v])=>[k,v[0]]),o.mood||(V.night?'night':'day'),'mood');
   $('roAdd').innerHTML=Object.entries(ADDS).map(([k,v])=>`<button data-add3="${k}">+ ${v[0]}</button>`).join('')+(R.items.some(i=>i.added)?`<button data-undo3="1">↶ remove last added</button>`:'')};
 $('roomBox').addEventListener('click',e=>{const b=e.target.closest('button');const R=S.res?.room;if(!b||!R)return;const o=opts(R),d=b.dataset;
